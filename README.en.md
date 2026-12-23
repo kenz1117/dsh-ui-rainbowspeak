@@ -84,12 +84,13 @@ Six states (resting / working / waiting / celebrating / error / sleeping) get a 
 ## 🌈 Features
 
 - **Rainbow marquee border**: flowing ribbon around the composer card, driven by a rotating layer — **measured repaints per frame: 360 → 0**.
+- **Soft glow** (optional): a static soft halo spilling past the thin line, easing the hard edge on dark themes. The halo layer deliberately does not rotate — blur on rotating content must re-run every frame, while a static halo is blurred once and cached by the compositor, **zero per-frame cost at steady state**; it follows every palette / state color / edge position / breathing sync ([#1](https://github.com/kenz1117/dsh-ui-rainbowspeak/issues/1)).
 - **Desktop pet "Prism"**: lives on `shell.overlay`, draggable with persisted position; pure CSS geometry, **zero external assets**, therefore no third-party-character licensing concerns.
 - **Five selectable characters** (context menu or settings): ball color is identity, expressions change with state — five base faces + 25 dedicated keyframe sets (five states × five characters), each with its own motion language.
 - **Interaction details**: jelly-afterquiver poke rebound, candy hearts from above the head (2–3, auto-throttled when spam-poked), inertial drag sway, pointer-following pupils + random saccades + gaze lean.
 - **Authoritative turn boundary**: the host half contributes a read-only event stream (`remote.rainbowPet/watch`); the browser half validates every frame with the same Zod schema, requires contiguous sequence numbers, and backs off on gaps.
 - **Host-style hardening**: every circle (body / eyes / pupils / hit area / aura) is pinned with longhand radii + `!important` — host-wide `button span` rules cannot deform them; frame stroke width uses container-query units, scaling with pet size, with a fixed-width fallback on older engines.
-- **Settings panel** (`Settings` → `Rainbow border`): enable, speed, width, palette, edge, reverse flow, breathing glow; a **Desktop pet** group: enable, character, scope, motion level, size (0.6–1.6×). All preferences persist in `localStorage`, effective immediately.
+- **Settings panel** (`Settings` → `Rainbow border`): enable, speed, width, palette, edge, reverse flow, breathing glow, soft glow; a **Desktop pet** group: enable, character, scope, motion level, size (0.6–1.6×). All preferences persist in `localStorage`, effective immediately.
 
   ![Settings panel](assets/02-settings-rainbow.png)
 
@@ -109,6 +110,7 @@ Six states (resting / working / waiting / celebrating / error / sleeping) get a 
 
 - **Session awareness**: the ring speeds up while running; amber slow-pulse while waiting for approvals/questions; red fast-pulse on errors; a celebratory flash on turn completion. Priority: error > attention > running.
 - **Focus glow**: the ring brightens while the composer is focused, easing back on blur.
+- **Soft glow**: an independent switch in the settings panel (off by default). The blurred layer and cut-out mask live on the parent `.rs-glow`, the band mask on the child `.rs-glow-band` — in the rendering pipeline filter runs before mask, so putting both on one layer would cut the blur back to a hard edge; the halo color follows all seven palettes and the session state colors, and stays static under `prefers-reduced-motion`.
 - **Accessibility**: honors `prefers-reduced-motion` (animations disabled, static ring and expressions kept); localized labels and aria attributes on all controls.
 - **Bilingual**: copy is served through the host locale registry and follows the host language.
 
@@ -146,6 +148,7 @@ Then run `pnpm install` in the profile directory and restart the host. With the 
 
 - The plugin mounts a single `<style data-plugin>` stylesheet on apply and removes it on dispose (effect lifecycle).
 - The composer card's `::before` paints the `conic-gradient`; `mask` compositing keeps only the edge ring; the color layer is a square conic gradient rotating 360° around the card center — no `@property` angle interpolation needed.
+- The glow layer is a two-level structure: an outer `.rs-glow` (`blur` + cut-out mask that only lets pixels outside the card through) wrapping an inner `.rs-glow-band` (a static band hugging the card's inner edge, 2px wider than the thin line) — the blur pushes the band color past the card edge into soft light, the hard inner edge is covered by the thin line, and the halo is drawn in a single masked pass with zero steady-state repaints.
 - Preferences and session state project onto `<html>` `data-rainbow-*` attributes and inline CSS variables — every switch is immediate, no stylesheet rebuild.
 - The pet's **host half** provides a read-only `rainbowPet` service listening to `turn/start` / `turn/end`, projecting boundary metadata only; the **browser half** consumes it via `ctx.remote.$mount()`, validating every frame with the same Zod schema, checking sequence continuity, and backing off on gaps.
 - The pet itself is pure CSS geometry (no images, no canvas): mouths are `clip-path` polygons derived from reference-art scanlines; animation uses only `scale` / `translate` / `rotate` compositing-friendly properties — **zero repaints per frame**; state switches never trigger layout.
@@ -160,6 +163,8 @@ pnpm typecheck      # tsc --noEmit
 pnpm bundle         # tsdown: lib/index.js + lib/remote.js + lib/typert.host.js (node half) + lib/client.js (browser IIFE)
 pnpm preview        # generates two previews: pet-states.html (5 characters × 6 states matrix)
                     #                    pet-client-sim.html (host-condition sim: host rules + pointer gaze + 3 sizes)
+pnpm preview:glow   # rebuilds the bundle then regenerates glow.html (glow tuning bench: dark/light stages +
+                    #                    on/off × palette × state × width matrix; styles come from rainbowCss in lib/client.js)
 pnpm bench:anim     # animation bench: Paint / style recalc / layout metrics
 pnpm bench:pet-visual      # six-state visual regression (pixel-level)
 ```
