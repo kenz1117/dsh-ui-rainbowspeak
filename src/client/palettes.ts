@@ -1,20 +1,19 @@
 /**
  * 配色方案色标：设置面板预览色块与注入样式表共用的单一来源。
- * 首尾同色闭合（从蓝起顺时针），保证锥形渐变环无缝。
+ * 首尾同色闭合，保证锥形渐变环无缝。相邻颜色之间留出足够的过渡，
+ * 确保在 1px 的浅色描边和深色背景上都能分辨。
  * @module @kenz1117/dsh-ui-rainbowspeak/client/palettes
  */
 
 /** 每种配色方案的 conic-gradient 色标串（直接拼进 background）。 */
 export const PALETTE_STOPS: Readonly<Record<string, string>> = {
-  rainbow: '#38bdf8, #818cf8, #c084fc, #f472b6, #fb7185, #fb923c, #fbbf24, #a3e635, #34d399, #22d3ee, #38bdf8',
-  aurora: '#22d3ee, #34d399, #4ade80, #a7f3d0, #2dd4bf, #38bdf8, #818cf8, #22d3ee',
-  sunset: '#fbbf24, #fb923c, #f87171, #e879f9, #a855f7, #6366f1, #f97316, #fbbf24',
-  peach: '#fecaca, #fda4af, #f472b6, #fbcfe8, #fcd34d, #fdba74, #f9a8d4, #fecaca',
-  ocean: '#0ea5e9, #38bdf8, #818cf8, #6366f1, #22d3ee, #0ea5e9',
-  // cyberpunk：霓虹青-电紫-品红对撞（夜城灯管主色），86% 附近夹一小段
-  // 灯管白芯——旋转时白光掠过如霓虹灯管通电，比等距色相环更有赛博感。
-  cyberpunk: '#00f0ff, #7b2ff7 28%, #ff2a6d 48%, #c800a8 62%, #00f0ff 78%, #d8feff 86%, #00f0ff 100%',
-  // theme：跟随宿主主题的品牌蓝（浅色 deepseek-500、暗色自动 deepseek-400），
-  // 运行时经 color-mix 派生明暗变体（闭环无缝）。
-  theme: 'var(--dsw-alias-button-info-fill), color-mix(in srgb, var(--dsw-alias-button-info-fill) 65%, white), color-mix(in srgb, var(--dsw-alias-button-info-fill) 72%, #0ea5e9), color-mix(in srgb, var(--dsw-alias-button-info-fill) 70%, black), var(--dsw-alias-button-info-fill)',
+  rainbow: '#618bff, #9876ff, #df79ee, #ff779f, #ff925d, #ffc35c, #9fd96b, #43d6a4, #33c9df, #618bff',
+  aurora: '#607bf6, #44afef, #22cdbc, #70e7b4, #39cfbc, #419ddf, #987bed, #607bf6',
+  sunset: '#8c68ee, #d36bc5, #fa6f91, #ff8a61, #ffbe68, #ff9067, #ef689a, #8c68ee',
+  peach: '#fb8f9a, #ffb387, #ffcd99, #ffa49a, #f67fa9, #de8bd1, #fb8f9a',
+  ocean: '#486bea, #348fec, #19bde0, #53d9d6, #37b2f7, #6787fc, #486bea',
+  // 青色高光两侧用蓝紫衔接，避免青色和品红直接插值时出现灰带。
+  cyberpunk: '#29e5f6, #4d99ff 14%, #9257ff 29%, #ed4ddb 44%, #ff527e 54%, #cf58ff 66%, #647aff 77%, #29e5f6 89%, #abfaff 94%, #29e5f6',
+  // 独立预览没有宿主令牌时，使用同一套品牌蓝。
+  theme: 'var(--dsw-alias-button-info-fill, #4d6bfe), color-mix(in srgb, var(--dsw-alias-button-info-fill, #4d6bfe) 58%, #31c9ff), color-mix(in srgb, var(--dsw-alias-button-info-fill, #4d6bfe) 66%, white), color-mix(in srgb, var(--dsw-alias-button-info-fill, #4d6bfe) 72%, #9864ff), var(--dsw-alias-button-info-fill, #4d6bfe)',
 }

@@ -2,7 +2,7 @@
 
 # dsh-ui-rainbowspeak
 
-<p align="center"><b>虹语</b> RainbowSpeak — 一圈会流动的彩虹边框，外加一只住在窗口里的吧唧球桌宠「小虹」：五颗糖果球随你挑（红黄粉蓝绿），按参考图逐像素复刻，会看你的指针、等你点确认、只在该庆祝时庆祝。</p>
+<p align="center"><b>虹语</b> RainbowSpeak 为聊天输入框加上一圈流动的彩虹。桌宠「小虹」有五只五月天吧唧球可选，会看向你的指针、等你确认，也会在任务完成时庆祝。</p>
 
 <p align="center">
   <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/kenz1117/dsh-ui-rainbowspeak?logo=github"></a>
@@ -21,7 +21,7 @@
 
 ---
 
-<img width="1271" height="811" alt="image" src="https://github.com/user-attachments/assets/16fbd528-3d17-47de-aa87-3e0f768cfdf8" />
+![五只五月天吧唧球的六种状态](assets/07-pet-states.png)
 
 
 ## ✨ 为什么选它
@@ -32,9 +32,11 @@
 
 桌宠也遵守同一条边界：宿主侧只多了一条**只读**的回合边界流（会话身份 + 回合序号 + 结束原因），**不携带任何聊天内容、历史或审批细节**；浏览器侧只往 `shell.overlay` 挂一个浮动条目，不改宿主的任何既有界面。
 
-### 五颗球，五套形象，逐像素复刻
+### 五只五月天吧唧球，三档球面光晕
 
-五颗球**不是**一个角色的五种配色——是五个独立角色：红红（傲娇冷面）、黄黄（慵懒半垂眼）、粉粉（憨萌大眼）、蓝蓝（理性眼镜）、绿绿（暴躁斗眼）。每个角色的脸都按参考图**逐像素实测复刻**（`tools/anim-bench/scan-faces-precise.mjs` 连通域 + 扫描线测量，部件误差 ≤0.5% 脸宽）：底色纯平涂、嘴形是扫描线生成的 clip-path 多边形、黄球「白眼球 + 红半圆盖」双层眼、蓝球镜框随体型缩放。球形几何有 `longhand + !important` 加固合同，宿主全局样式改不动它。
+![晶亮模式下五颗球在浅色和深色背景上的效果](assets/09-pet-glow.png)
+
+红红的冷脸、黄黄的半垂眼、粉粉的大眼睛、蓝蓝的黄框眼镜、绿绿的斗眼都保留了原来的配色和五官。在「桌面宠物 → 球面光晕」里，选**原色**（`flat`）看平涂效果，选**柔光**（`soft`）加一点明暗，或用默认的**晶亮**（`luminous`）突出球面反光。输入框的「柔光外溢」可单独开关。
 
 小虹的**成功与失败以宿主的回合边界为准**（经 Typert 远端读 `session/event` 的 `turn/end`）：被取消的一轮不会报喜，报喜是撒谎。远端不可用时它只依据客户端会话状态做「在跑 / 在等你」的表情，安静降级，不编造结论。
 
@@ -76,18 +78,18 @@
 
 - **彩虹跑马灯边框**：输入框卡片四周流动彩带，由旋转图层驱动——渐变只画一次再交给合成器转，**每帧重绘次数实测 360 → 0**。
 - **柔光外溢**（可选）：细线外再漾开一圈静态软光晕，暗色主题下硬边过渡更自然。光晕层刻意不自转——旋转内容上的 blur 必须逐帧重跑，静态光晕模糊一次后由合成器缓存，**稳态零逐帧成本**；随配色/状态/位置/呼吸全套联动（[#1](https://github.com/kenz1117/dsh-ui-rainbowspeak/issues/1)）。
-- **桌面宠物「小虹」**：落在 `shell.overlay` 浮动层，可拖拽、位置持久化；纯 CSS 几何临摹的吧唧球简笔风，**无任何外部素材**，没有第三方形象的授权问题。
+- **桌面宠物「小虹」**住在 `shell.overlay` 浮动层，支持拖动并记住上次位置。球体和五官由 CSS 绘制。
 - **五个可选角色**（右键菜单或设置面板切换）：球色是身份、表情随状态变化，五套基准脸 + 25 组专属关键帧（待机/干活/庆祝/出错/打盹 × 五角色），动作语言互不相同。
 - **互动细节**：戳一下果冻余振回弹、头顶飘糖果心（2-3 颗、连戳自动节流）、拖拽惯性摆动、瞳孔随指针滑动 + 随机扫视 + 视线倾斜。
 - **权威回合边界**：宿主半经 Typert 贡献一条只读事件流（`remote.rainbowPet/watch`），浏览器半逐帧用同一份 Zod schema 校验后再采信；断号即重连，绝不拿半截状态糊弄用户。
-- **宿主样式加固**：桌宠的圆形（球体/眼睛/瞳珠/命中区/光晕）全部 `longhand + !important` 钉死——宿主的全局 `button span` 规则改不动它；镜框线宽用容器查询单位随体型缩放，旧引擎自动回退固定线宽。
-- **设置面板**（`Settings` → `Rainbow border`）：启用/禁用、流速、环宽、配色、位置、反向流动、呼吸亮度、柔光外溢；**桌面宠物**分组：启用、角色（五选一）、关注范围、动画强度（全量/轻柔/关）、大小（0.6–1.6×）。全部偏好持久化在 `localStorage`，即时生效。
+- 桌宠单独使用圆弧。球边的白光在 3 像素内淡出，深浅主题下都保持圆形。蓝蓝的镜框线宽随体型缩放。
+- **设置 → 彩虹边框**顶部可实时预览六种状态下的边框和桌宠。边框页可调流速、环宽、配色、位置、反向流动、呼吸和柔光外溢。桌面宠物页可选角色、球面光晕、关注范围、动画强度和大小（0.6–1.6×）。修改立即生效并保存到 `localStorage`。「重置边框」和「重置桌宠」只影响各自一组。
 
-  ![设置面板：七种配色、流速、环宽与位置](assets/02-settings-rainbow.png)
+  ![边框和桌宠的设置及实时预览](assets/02-settings-rainbow.png)
 
 - **在真实宿主条件下的样子**（模拟宿主全局规则渲染——见 [`preview/pet-client-sim.html`](preview/pet-client-sim.html)）：
 
-  ![小虹：宿主条件模拟——气泡台词与指针跟随](assets/08-pet-live.png)
+  ![五颗球的指针跟随和尺寸对比](assets/08-pet-live.png)
 
 - **七种配色**：经典彩虹、极光、日落、蜜桃、海洋、赛博霓虹，以及**跟随主题**（`color-mix` 派生自宿主品牌令牌）。
 
@@ -138,12 +140,12 @@ dsh plugin add @kenz1117/dsh-ui-rainbowspeak
 ## ⚙️ 工作原理
 
 - 插件在 apply 时挂载单张 `<style data-plugin>` 样式表，dispose 时移除（effect 生命周期）。
-- 输入框卡片的 `::before` 绘制 `conic-gradient`，`mask` 合成只留边缘环带；色彩层是一张正方形锥形渐变绕中心自转 360°——不需要 `@property` 注册插值角度。
+- `.rs-ring` 用 `mask` 只保留边缘，内部的 `.rs-conic` 旋转锥形渐变，并按卡片比例缩放，让宽输入框两端的颜色也均匀过渡。`::before` 在图层挂载前提供静态描边。
 - 柔光层是双层结构：外层 `.rs-glow`（`blur` + 挖洞 mask，只放行卡片以外）套内层 `.rs-glow-band`（贴卡片内缘、比细线宽 2px 的静态条带）——blur 把条带颜色推出卡片边缘成软光，内缘硬切被细线盖住，光晕自遮罩一次成型、稳态零重绘。
 - 用户偏好与会话状态投影到 `<html>` 的 `data-rainbow-*` 属性与内联 CSS 变量，每个开关即时生效、无需重建样式表。
 - 桌宠**宿主半**提供只读服务 `rainbowPet`：监听 `turn/start` / `turn/end`，只投影边界元数据；**浏览器半**经 `ctx.remote.$mount()` 消费，逐帧 Zod 校验、帧号连续性检查、断号退避重连。
 - 桌宠形象全部是纯 CSS 几何（无图片/无 canvas）：嘴形是参考图扫描线生成的 `clip-path` 多边形，动画只走 `scale` / `translate` / `rotate` 合成属性，**每帧重绘为 0**；换状态不触发重排。
-- 形象对宿主样式与尺寸变化做了完整加固：圆形用 longhand + `!important` 钉死、镜框线宽用 `cqw` 随体型缩放（旧引擎回退 px）、视线跟随按球宽比例并按角色收敛。
+- 桌宠绘图层用 `corner-shape: round` 覆盖宿主的全局超椭圆样式。径向渐变直接绘制白色边光。镜框线宽用 `cqw` 随体型缩放，视线跟随幅度按球宽和角色调整。
 
 ## 🛠 开发
 
@@ -154,6 +156,7 @@ pnpm typecheck      # tsc --noEmit
 pnpm bundle         # tsdown: lib/index.js + lib/remote.js + lib/typert.host.js（node 半边）+ lib/client.js（浏览器 IIFE）
 pnpm preview        # 生成两页预览：pet-states.html（5 角色 × 6 状态矩阵）
                     #            pet-client-sim.html（客户端条件模拟：宿主规则 + 指针跟随 + 三档尺寸）
+pnpm preview:settings # 重建 bundle 并生成 preview/settings.html，试用设置面板
 pnpm preview:glow   # 重建 bundle 后生成 glow.html（柔光调参台：暗/浅舞台 + 开关/配色/状态/宽度矩阵，
                     #            样式取自构建产物 lib/client.js 的 rainbowCss，预览与宿主一字不差）
 pnpm bench:anim     # 动画性能实测台：Paint / 样式重算 / 布局指标

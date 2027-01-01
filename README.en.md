@@ -2,7 +2,7 @@
 
 # dsh-ui-rainbowspeak
 
-<p align="center"><b>RainbowSpeak</b> (虹语) — a flowing rainbow border for the chat composer, plus <b>Prism</b> (小虹), a ba-ji-ball companion that lives in the window: five candy balls to pick from (red / yellow / pink / blue / green), replicated pixel-by-pixel from the reference art, watching your pointer, waiting when you must confirm, and only celebrating when a turn really finished.</p>
+<p align="center"><b>RainbowSpeak</b> (虹语) adds a flowing rainbow border to the chat composer. Pick one of five Mayday Ba-Ji Balls for <b>Prism</b> (小虹), a companion that follows your pointer, waits for your confirmation, and celebrates completed turns.</p>
 
 <p align="center">
   <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/kenz1117/dsh-ui-rainbowspeak?logo=github"></a>
@@ -26,10 +26,6 @@
 </div>
 
 <div align="center">
-  <img src="assets/pet-hero.png" alt="The five default faces: Hong-Hong / Huang-Huang / Fen-Fen / Lan-Lan / Lyu-Lyv — pixel-replicated from the reference art" width="72%">
-</div>
-
-<div align="center">
   <img src="assets/07-pet-states.png" alt="Five characters × six states: resting / working / waiting / celebrating / error / sleeping, each with its own take" width="80%">
 </div>
 
@@ -41,9 +37,11 @@ No slots taken over, no host patches, no tools registered, no system prompts inj
 
 The pet obeys the same boundary: the host side adds only a **read-only** turn-boundary stream (session id + turn index + end reason), carrying **no chat content, history, or approval details**; the browser side mounts one floating entry on `shell.overlay` and touches nothing else in the host UI.
 
-### Five balls, five characters, replicated pixel-by-pixel
+### Five Mayday Ba-Ji Balls with three finishes
 
-The five balls are **not** one character in five colors — they are five independent characters: Hong-Hong (tsundere, cool), Huang-Huang (lazy, half-lidded), Fen-Fen (derpy, big-eyed), Lan-Lan (rational, bespectacled), Lyu-Lyv (grumpy, cross-eyed). Every face is **measured and replicated pixel-by-pixel** from the reference art (`tools/anim-bench/scan-faces-precise.mjs`, connected components + scanlines, part accuracy ≤0.5% of face width): flat-filled bodies, mouths as scanline-derived `clip-path` polygons, Huang-Huang's two-layer "white eyeball + red lid", Lan-Lan's frames scaling with body size. Every circle carries a `longhand + !important` hardening contract — host-wide global styles cannot reshape them.
+![The five characters in Luminous mode on light and dark backgrounds](assets/09-pet-glow.png)
+
+Each character keeps its original colors and features, from Red’s deadpan stare and Yellow’s half-closed lids to Pink’s wide eyes, Blue’s yellow glasses and Green’s crossed eyes. Under **Desktop pet → Ball glow**, choose **Flat** (`flat`) for solid colors, **Soft** (`soft`) for gentle shading or the default **Luminous** (`luminous`) for brighter highlights. The composer’s soft glow has its own switch.
 
 Success and failure follow the host's **authoritative turn boundary** (via the Typert remote reading `session/event` `turn/end`): a cancelled turn never gets celebrated — celebrating a cancel would be lying. Without the remote runtime the pet quietly degrades to client-session-only moods, never inventing conclusions.
 
@@ -85,18 +83,18 @@ Six states (resting / working / waiting / celebrating / error / sleeping) get a 
 
 - **Rainbow marquee border**: flowing ribbon around the composer card, driven by a rotating layer — **measured repaints per frame: 360 → 0**.
 - **Soft glow** (optional): a static soft halo spilling past the thin line, easing the hard edge on dark themes. The halo layer deliberately does not rotate — blur on rotating content must re-run every frame, while a static halo is blurred once and cached by the compositor, **zero per-frame cost at steady state**; it follows every palette / state color / edge position / breathing sync ([#1](https://github.com/kenz1117/dsh-ui-rainbowspeak/issues/1)).
-- **Desktop pet "Prism"**: lives on `shell.overlay`, draggable with persisted position; pure CSS geometry, **zero external assets**, therefore no third-party-character licensing concerns.
+- **Prism** lives on `shell.overlay` and remembers where you drag it. CSS draws the body and facial features.
 - **Five selectable characters** (context menu or settings): ball color is identity, expressions change with state — five base faces + 25 dedicated keyframe sets (five states × five characters), each with its own motion language.
 - **Interaction details**: jelly-afterquiver poke rebound, candy hearts from above the head (2–3, auto-throttled when spam-poked), inertial drag sway, pointer-following pupils + random saccades + gaze lean.
 - **Authoritative turn boundary**: the host half contributes a read-only event stream (`remote.rainbowPet/watch`); the browser half validates every frame with the same Zod schema, requires contiguous sequence numbers, and backs off on gaps.
-- **Host-style hardening**: every circle (body / eyes / pupils / hit area / aura) is pinned with longhand radii + `!important` — host-wide `button span` rules cannot deform them; frame stroke width uses container-query units, scaling with pet size, with a fixed-width fallback on older engines.
-- **Settings panel** (`Settings` → `Rainbow border`): enable, speed, width, palette, edge, reverse flow, breathing glow, soft glow; a **Desktop pet** group: enable, character, scope, motion level, size (0.6–1.6×). All preferences persist in `localStorage`, effective immediately.
+- A faint white glow fades within 3 pixels of the ball and stays circular in both themes. Blue’s glasses scale with the pet.
+- **Settings → Rainbow border** shows a live preview of the border and pet in six states. Adjust speed, width, palette, edge, direction, breathing and glow on the border tab. The **Desktop pet** tab offers character, ball glow, scope, motion and size (0.6–1.6×). Changes take effect immediately and persist in `localStorage`. **Reset border** and **Reset pet** each reset only their own group.
 
   ![Settings panel](assets/02-settings-rainbow.png)
 
 - **Under simulated host conditions** (host-like global rules applied — see [`preview/pet-client-sim.html`](preview/pet-client-sim.html)):
 
-  ![Prism under host-condition simulation: bubble line and pointer tracking](assets/08-pet-live.png)
+  ![Pointer tracking and size comparison](assets/08-pet-live.png)
 
 - **Seven palettes**: classic rainbow, aurora, sunset, peach, ocean, cyberpunk, and **follow-theme** (`color-mix` from host brand tokens).
 
@@ -147,12 +145,12 @@ Then run `pnpm install` in the profile directory and restart the host. With the 
 ## ⚙️ How it works
 
 - The plugin mounts a single `<style data-plugin>` stylesheet on apply and removes it on dispose (effect lifecycle).
-- The composer card's `::before` paints the `conic-gradient`; `mask` compositing keeps only the edge ring; the color layer is a square conic gradient rotating 360° around the card center — no `@property` angle interpolation needed.
+- The `.rs-ring` mask keeps only the edges of the rotating `.rs-conic` gradient. Scaling it to the card’s aspect ratio spreads the colors across wide composers. A static `::before` outline appears until the layers mount.
 - The glow layer is a two-level structure: an outer `.rs-glow` (`blur` + cut-out mask that only lets pixels outside the card through) wrapping an inner `.rs-glow-band` (a static band hugging the card's inner edge, 2px wider than the thin line) — the blur pushes the band color past the card edge into soft light, the hard inner edge is covered by the thin line, and the halo is drawn in a single masked pass with zero steady-state repaints.
 - Preferences and session state project onto `<html>` `data-rainbow-*` attributes and inline CSS variables — every switch is immediate, no stylesheet rebuild.
 - The pet's **host half** provides a read-only `rainbowPet` service listening to `turn/start` / `turn/end`, projecting boundary metadata only; the **browser half** consumes it via `ctx.remote.$mount()`, validating every frame with the same Zod schema, checking sequence continuity, and backing off on gaps.
 - The pet itself is pure CSS geometry (no images, no canvas): mouths are `clip-path` polygons derived from reference-art scanlines; animation uses only `scale` / `translate` / `rotate` compositing-friendly properties — **zero repaints per frame**; state switches never trigger layout.
-- The look is fully hardened against host styles and size changes: circles pinned with longhand + `!important`, frame stroke in `cqw` scaling with body size (fixed-px fallback on older engines), gaze following proportional to body width and damped per character.
+- The artwork uses `corner-shape: round` to override the host’s global superellipse style. A radial gradient draws the white glow. Glasses scale with the pet via `cqw`, and gaze movement depends on body width and character.
 
 ## 🛠 Development
 
@@ -163,6 +161,7 @@ pnpm typecheck      # tsc --noEmit
 pnpm bundle         # tsdown: lib/index.js + lib/remote.js + lib/typert.host.js (node half) + lib/client.js (browser IIFE)
 pnpm preview        # generates two previews: pet-states.html (5 characters × 6 states matrix)
                     #                    pet-client-sim.html (host-condition sim: host rules + pointer gaze + 3 sizes)
+pnpm preview:settings # rebuilds the bundle and generates the live settings demo in preview/settings.html
 pnpm preview:glow   # rebuilds the bundle then regenerates glow.html (glow tuning bench: dark/light stages +
                     #                    on/off × palette × state × width matrix; styles come from rainbowCss in lib/client.js)
 pnpm bench:anim     # animation bench: Paint / style recalc / layout metrics

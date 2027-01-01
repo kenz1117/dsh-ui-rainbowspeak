@@ -22,6 +22,9 @@ export type RainbowSide = 'all' | 'top' | 'bottom'
 /** 桌宠动画强度：全量 / 轻柔（幅度收敛）/ 关（只保留表情切换）。 */
 export type PetMotion = 'full' | 'subtle' | 'off'
 
+/** 桌宠材质独立于输入框的柔光。 */
+export type PetFinish = 'flat' | 'soft' | 'luminous'
+
 /** 桌宠角色：五颗吧唧球是五个独立角色，球色是身份、不随状态变化。 */
 export type PetBall = 'red' | 'yellow' | 'pink' | 'blue' | 'green'
 
@@ -53,6 +56,7 @@ export interface RainbowPrefs {
   petMotion: PetMotion
   /** 桌宠角色（哪颗球）；表情仍随会话状态变化。 */
   petBall: PetBall
+  petFinish: PetFinish
   /** 桌宠左上角横坐标（视口 px）；`null` 表示用默认落位。 */
   petX: number | null
   /** 桌宠左上角纵坐标（视口 px）；`null` 表示用默认落位。 */
@@ -77,6 +81,7 @@ export const DEFAULT_PREFS: Readonly<RainbowPrefs> = Object.freeze({
   petScale: 1,
   petMotion: 'full',
   petBall: 'red',
+  petFinish: 'luminous',
   petX: null,
   petY: null,
 })
@@ -139,6 +144,9 @@ export function clampPrefs(raw: unknown): RainbowPrefs {
     petMotion: PET_MOTIONS.includes(source.petMotion as PetMotion)
       ? source.petMotion as PetMotion
       : DEFAULT_PREFS.petMotion,
+    petFinish: source.petFinish === 'flat' || source.petFinish === 'soft' || source.petFinish === 'luminous'
+      ? source.petFinish
+      : DEFAULT_PREFS.petFinish,
     petBall: PET_BALLS.includes(source.petBall as PetBall)
       ? source.petBall as PetBall
       : DEFAULT_PREFS.petBall,
@@ -195,6 +203,7 @@ export function applyPrefs(prefs: RainbowPrefs): void {
   if (prefs.petEnabled) delete root.dataset.petOff
   else root.dataset.petOff = '1'
   root.dataset.petScope = prefs.petScope
+  root.dataset.petFinish = prefs.petFinish
   root.style.setProperty('--dsh-pet-size', `${Math.round(PET_BASE_SIZE * prefs.petScale)}px`)
   window.dispatchEvent(new CustomEvent(PREFS_EVENT, { detail: prefs }))
 }

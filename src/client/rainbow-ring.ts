@@ -15,9 +15,7 @@
  * 的性能底线；静态光晕模糊一次后缓存，稳态零逐帧成本。blur 与 mask 的顺序
  * 约束与几何推导见 index.ts 的样式表模板。
  *
- * **图层必须是正方形**：扁矩形绕中心旋转时只盖得住中心附近的一个窄扇区，
- * 卡片左右会露出底层渐变（实测出现 130° 色相断层）。正方形的内切圆半径
- * = 边长/2 = 卡片宽度 ≥ 卡片对角线的一半，任何角度都盖得住。
+ * 先旋转正方形图层，再按卡片尺寸校正色轮的长宽比；几何见 rainbowCss。
  *
  * 注入时机：宿主卡片可能晚于插件挂载出现，也可能被 React 重绘换掉，
  * 所以用 MutationObserver 盯着，出现就补、换掉就重挂。
@@ -25,8 +23,8 @@
  * @module @kenz1117/dsh-ui-rainbowspeak/client/rainbow-ring
  */
 
-/** 宿主的输入框卡片锚点（ui-conversation InputBar 打的稳定标记）。 */
-const CARD_SELECTOR = '[data-composer-card]'
+/** 设置预览使用独立锚点，避免被其他插件当作可编辑的输入框。 */
+const CARD_SELECTOR = '[data-composer-card], [data-rainbow-preview]'
 
 /** 载体层类名：遮罩在这一层。 */
 const RING_CLASS = 'rs-ring'
@@ -53,27 +51,36 @@ const PLUGIN_ID = '@kenz1117/dsh-ui-rainbowspeak'
  * @returns 卸载函数（移除注入的 DOM、断开观察）。
  */
 export function mountRainbowRing(): () => void {
-  const seen = new WeakSet<Element>()
+  const layers = new WeakMap<Element, { ring: HTMLElement; glow: HTMLElement }>()
 
   /** 给一张卡片装上旋转图层与柔光层。 */
   const attach = (card: Element): void => {
-    if (seen.has(card)) return
-    seen.add(card)
+    const previous = layers.get(card)
+    if (previous) {
+      if (previous.ring.parentElement === card && previous.glow.parentElement === card) {
+        if (!card.classList.contains(HAS_RING_CLASS)) card.classList.add(HAS_RING_CLASS)
+        return
+      }
+      previous.ring.remove()
+      previous.glow.remove()
+    }
     if (card.querySelector(`:scope > .${RING_CLASS}`) !== null) return
     const glow = document.createElement('div')
     glow.className = GLOW_CLASS
     glow.dataset.plugin = PLUGIN_ID
+    glow.setAttribute('aria-hidden', 'true')
     const band = document.createElement('div')
     band.className = GLOW_BAND_CLASS
     glow.appendChild(band)
     const ring = document.createElement('div')
     ring.className = RING_CLASS
     ring.dataset.plugin = PLUGIN_ID
+    ring.setAttribute('aria-hidden', 'true')
     const conic = document.createElement('div')
     conic.className = CONIC_CLASS
     ring.appendChild(conic)
-    card.appendChild(glow)
-    card.appendChild(ring)
+    card.append(glow, ring)
+    layers.set(card, { ring, glow })
     card.classList.add(HAS_RING_CLASS)
   }
 
@@ -102,7 +109,12 @@ export function mountRainbowRing(): () => void {
       cancelAnimationFrame(pending)
       pending = 0
     }
-    for (const el of document.querySelectorAll(`.${RING_CLASS}, .${GLOW_CLASS}`)) el.remove()
-    for (const el of document.querySelectorAll(`.${HAS_RING_CLASS}`)) el.classList.remove(HAS_RING_CLASS)
+    for (const card of document.querySelectorAll(CARD_SELECTOR)) {
+      const owned = layers.get(card)
+      if (!owned) continue
+      owned.ring.remove()
+      owned.glow.remove()
+      card.classList.remove(HAS_RING_CLASS)
+    }
   }
 }

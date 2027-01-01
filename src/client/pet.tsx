@@ -17,16 +17,16 @@
  *   有人滚聊天记录时目光跟着内容走一点。
  * 动画强度三档（全量 / 轻柔 / 关）经 `data-motion` 下发，设置面板可调。
  *
- * 形象是纯 CSS 几何临摹的五月天「吧唧球」简笔风——五颗球是五个可选角色
- * （红/黄/粉/蓝/绿，`petBall` 偏好 + 右键菜单切换），球色是身份、表情随
- * 会话状态变化，不使用任何官方素材，因此没有第三方形象的授权问题。
+ * 桌宠本体与菜单共用 PetBody / PetPortrait 的角色原画。
  *
  * @module @kenz1117/dsh-ui-rainbowspeak/client/pet
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import styles from './pet.module.css'
+import ui from './pet-ui.module.css'
+import { PetBody, PetPortrait } from './pet-art.tsx'
 import { derivePetState, noticeFromReason, readCurrentSessionId, scopeActivity, SESSION_EVENT, type PetNotice, type PetState } from './pet-state.ts'
 import { ENTRANCE_MS, HUM_AFTER_MS, HUM_LINES, humDelay, isRapidPoke, LONG_PRESS_MS, lookVector, PAT_LINES, pickEntrance, pickKey, POKE_LINES, SPIN_LINES, STARTLE_LINES, STATE_LINES, swingAngle, wanderDelay, wanderGaze, type PetEntrance } from './pet-motion.ts'
 import { subscribeFrames, subscribeHealth } from './pet-store.ts'
@@ -101,21 +101,13 @@ const SIZE_OPTIONS: readonly { readonly value: number; readonly key: RainbowKey 
   { value: 1.4, key: 'petMenuSizeLarge' },
 ]
 
-/** 菜单里的五个可选角色（吧唧球）：球色即身份，color 是菜单小色点。
- *  色值 = 参考图平涂实测（scan-faces-precise.mjs）。 */
-const PET_BALLS: readonly { readonly value: PetBall; readonly key: RainbowKey; readonly color: string }[] = [
-  { value: 'red', key: 'petBallRed', color: '#da361d' },
-  { value: 'yellow', key: 'petBallYellow', color: '#f0cd3f' },
-  { value: 'pink', key: 'petBallPink', color: '#e76ca3' },
-  { value: 'blue', key: 'petBallBlue', color: '#2ba6e1' },
-  { value: 'green', key: 'petBallGreen', color: '#1ca939' },
+const PET_BALLS: readonly { readonly value: PetBall; readonly key: RainbowKey }[] = [
+  { value: 'red', key: 'petBallRed' },
+  { value: 'yellow', key: 'petBallYellow' },
+  { value: 'pink', key: 'petBallPink' },
+  { value: 'blue', key: 'petBallBlue' },
+  { value: 'green', key: 'petBallGreen' },
 ]
-
-/** 菜单宽度（px）：贴边修正按它算。 */
-const MENU_WIDTH = 210
-
-/** 菜单估算高度（px）：决定开在上方还是下方（含角色行）。 */
-const MENU_HEIGHT = 190
 
 /** 正在飞的小粒子（心心 / 音符）。 */
 interface Heart {
@@ -153,18 +145,58 @@ interface DragState {
   y: number
 }
 
-/**
- * 把坐标夹紧在视口内。
- * @param value - 原始坐标。
- * @param max - 该轴的可���上界。
- * @returns 夹紧后的坐标。
- */
-function clampCoord(value: number, max: number): number {
-  return Math.min(Math.max(value, EDGE_MARGIN), Math.max(EDGE_MARGIN, max - EDGE_MARGIN))
+const EDGE_MARGIN = 8
+
+/** 坐标是元素的左上角，贴右边和底边时也要留出整个元素的空间。 */
+function clampCoord(value: number, viewport: number, extent: number): number {
+  const max = Math.max(0, viewport - extent)
+  const margin = Math.min(EDGE_MARGIN, max / 2)
+  return Math.min(Math.max(value, margin), max - margin)
 }
 
-/** 落位时离视口边缘的留白（px）。 */
-const EDGE_MARGIN = 8
+function placePopup(popup: HTMLElement, x: number, y: number, size: number): void {
+  const w = popup.offsetWidth
+  const h = popup.offsetHeight
+  const center = x + size / 2
+  const gap = 10
+  const above = y - gap - h
+  const below = y + gap + size
+  const flip = above < EDGE_MARGIN && (window.innerHeight - below > y - gap)
+  let left = clampCoord(center - w / 2, window.innerWidth, w)
+  let top = clampCoord(flip ? below : above, window.innerHeight, h)
+
+  // 窗口较矮时，菜单优先贴在角色侧边，避免挡住脸。
+  const isMenu = popup.getAttribute('role') === 'menu'
+  if (isMenu && above < EDGE_MARGIN && below + h + EDGE_MARGIN > window.innerHeight) {
+    const side = x > window.innerWidth / 2 ? x - gap - w : x + gap + size
+    if (side >= EDGE_MARGIN && side + w + EDGE_MARGIN <= window.innerWidth) {
+      left = side
+      top = clampCoord(y + (size - h) / 2, window.innerHeight, h)
+    }
+  }
+  popup.style.left = `${isMenu ? left : left - x}px`
+  popup.style.top = `${isMenu ? top : top - y}px`
+  popup.style.setProperty('--rs-tip', `${center - left}px`)
+  popup.dataset.below = String(flip)
+}
+
+const ICONS = {
+  pet: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 10V11M16 10V11M9 15Q12 18 15 15',
+  scope: 'M3 10V5a2 2 0 0 1 2-2h5m4 0h5a2 2 0 0 1 2 2v5m0 4v5a2 2 0 0 1-2 2h-5m-4 0H5a2 2 0 0 1-2-2v-5m13-2a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  size: 'M14 4h6v6m0-6-7 7m-3 9H4v-6m0 6 6-6',
+  hide: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11ZM18 3v6m-3-3h6',
+  check: 'm5 12 5 5 9-10',
+  waiting: 'M12 3c-4 0-6 3-6 7 0 5-3 5-3 7h18c0-2-3-2-3-7 0-4-2-7-6-7Zm-2 17a2.4 2.4 0 0 0 4 0',
+  error: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-4v5m0 3v.1',
+}
+
+function Icon({ name }: { name: keyof typeof ICONS }): React.ReactElement {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'check' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICONS[name]} />
+    </svg>
+  )
+}
 
 /**
  * 桌宠组件。
@@ -177,6 +209,8 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   const motionRef = useRef<HTMLSpanElement>(null)
   const swingRef = useRef<HTMLSpanElement>(null)
   const squashRef = useRef<HTMLSpanElement>(null)
+  const hitRef = useRef<HTMLButtonElement>(null)
+  const bubbleRef = useRef<HTMLSpanElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const lastActivityRef = useRef<number>(Date.now())
@@ -185,10 +219,11 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   const lastBurstAtRef = useRef(0)
   const heartIdRef = useRef(0)
   const impulseRef = useRef<{ animation: Animation | null }>({ animation: null })
-  const timersRef = useRef<number[]>([])
+  const timersRef = useRef(new Set<number>())
   const lastPokeAtRef = useRef<number | null>(null)
   const pressTimerRef = useRef(0)
   const bubbleTimerRef = useRef(0)
+  const flashTimerRef = useRef(0)
   const patFiredRef = useRef(false)
   const spinSeqRef = useRef(0)
   const patSeqRef = useRef(0)
@@ -204,13 +239,16 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   const lookStateRef = useRef({ x: 0, y: 0 })
 
   const [prefs, setPrefs] = useState<RainbowPrefs>(loadPrefs)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
   const [notice, setNotice] = useState<PetNotice | null>(null)
   const [petState, setPetState] = useState<PetState>('resting')
   const [dragging, setDragging] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [bubbleOn, setBubbleOn] = useState(false)
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(null)
+  const size = Math.round(PET_BASE_SIZE * prefs.petScale)
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const x = clampCoord(prefs.petX ?? viewport.width - size - 24, viewport.width, size)
+  const y = clampCoord(prefs.petY ?? viewport.height - size - 24, viewport.height, size)
   const [currentSessionId, setCurrentSessionId] = useState<string | undefined>(() => readCurrentSessionId())
   const [remoteHealthy, setRemoteHealthy] = useState(false)
   const [stateSeq, setStateSeq] = useState(0)
@@ -232,7 +270,11 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
 
   /** 延迟任务：登记进 timersRef，组件卸载时统一清掉（反应动画不会拖着僵尸定时器）。 */
   const later = useCallback((fn: () => void, ms: number): void => {
-    timersRef.current.push(window.setTimeout(fn, ms))
+    const timer = window.setTimeout(() => {
+      timersRef.current.delete(timer)
+      fn()
+    }, ms)
+    timersRef.current.add(timer)
   }, [])
 
   // 系统级「减弱动态效果」：CSS 侧能停 animation/transition，但停不了 JS 写的
@@ -247,7 +289,7 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   }, [])
 
   /** 动效是否整体关闭：用户档位「关」或系统减弱动效。 */
-  const motionOff = prefs.petMotion === 'off' || reducedMotion
+  const motionOff = !prefs.petEnabled || prefs.petMotion === 'off' || reducedMotion
 
   /** 跟随指针的六个元素的引用回调（稳定身份，避免每次渲染重新挂载）。 */
   const lookRefCallbacks = useMemo(
@@ -281,15 +323,17 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
 
   useEffect(() => () => {
     for (const id of timersRef.current) window.clearTimeout(id)
+    window.clearTimeout(flashTimerRef.current)
     if (pressTimerRef.current !== 0) window.clearTimeout(pressTimerRef.current)
     if (bubbleTimerRef.current !== 0) window.clearTimeout(bubbleTimerRef.current)
   }, [])
 
-  /** 一次性台词：优先级高于状态台词，展示 FLASH_MS 后让位。 */
+  /** 新台词替换旧台词时，取消上一条的收起计时。 */
   const showFlash = useCallback((key: RainbowKey, ms: number = FLASH_MS): void => {
+    window.clearTimeout(flashTimerRef.current)
     setFlash(key)
-    later(() => { setFlash(null) }, ms)
-  }, [later])
+    flashTimerRef.current = window.setTimeout(() => { setFlash(null) }, ms)
+  }, [])
 
   /**
    * 气泡亮起 ms 毫秒后自动收起。
@@ -322,13 +366,21 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   }, [prefs.petEnabled, motionOff, later])
 
   // 语言切换：订阅宿主 locale 的版本号，变了就重渲染。
-  useSyncExternalStore(subscribePetLocale, getPetLocaleRevision, getPetLocaleRevision)
+  const localeRevision = useSyncExternalStore(subscribePetLocale, getPetLocaleRevision, getPetLocaleRevision)
 
   // 偏好变更：设置面板写完偏好会广播，桌宠据此更新位置与尺寸。
   useEffect(() => {
     const onPrefs = (event: Event) => {
       const detail = (event as CustomEvent<RainbowPrefs>).detail
-      if (detail) setPrefs(detail)
+      if (!detail) return
+      setPrefs(detail)
+      if (!detail.petEnabled) {
+        window.clearTimeout(pressTimerRef.current)
+        dragRef.current = null
+        setDragging(false)
+        setMenuOpen(false)
+        setHovered(false)
+      }
     }
     window.addEventListener(PREFS_EVENT, onPrefs)
     return () => { window.removeEventListener(PREFS_EVENT, onPrefs) }
@@ -366,7 +418,11 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   useEffect(() => {
     // 「关」档与系统级减弱动效：瞳孔不该动（CSS 只管得到 transition，
     // 变量/transform 的写入得在 JS 侧一起停掉）。
-    if (motionOff) return
+    if (motionOff) {
+      impulseRef.current.animation?.cancel()
+      applyLook(0, 0)
+      return
+    }
     let frame = 0
     let pending: { x: number; y: number } | null = null
     let lastMoveAt = performance.now()
@@ -458,11 +514,11 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       char,
     }))
     setHearts((current) => [...current, ...items])
-    window.setTimeout(() => {
+    later(() => {
       aliveHeartsRef.current -= items.length
       setHearts((current) => current.filter((heart) => !items.some((item) => item.id === heart.id)))
     }, 1500)
-  }, [])
+  }, [later])
 
   /** 记一次用户互动：哼小曲只在真正闲下来时才发生。 */
   const touchInteraction = useCallback((): void => {
@@ -491,7 +547,7 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       // 闲得自在时哼支小曲：比打盹更早发生、冷却随机——情致不是报时。
       if (
         next === 'resting'
-        && prefs.petMotion !== 'off'
+        && !motionOff
         && now - lastInteractionAtRef.current >= HUM_AFTER_MS
         && now >= humNextAtRef.current
       ) {
@@ -507,12 +563,12 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
     tick()
     const timer = window.setInterval(tick, 1000)
     return () => { window.clearInterval(timer) }
-  }, [activity.running, activity.waiting, notice, later, prefs.petMotion, showFlash, spawnHearts])
+  }, [activity.running, activity.waiting, notice, later, motionOff, showFlash, spawnHearts])
 
   // 环境感知：窗口被拖拽/分屏改变大小 → 地板在动，踉跄一下。
   // 拖动窗口把手会连发 resize，防抖只认停稳的那一下；拖拽宠物中不触发。
   useEffect(() => {
-    if (!prefs.petEnabled || prefs.petMotion === 'off') return
+    if (motionOff) return
     let debounce = 0
     const onResize = (): void => {
       if (debounce !== 0) window.clearTimeout(debounce)
@@ -529,7 +585,7 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       window.removeEventListener('resize', onResize)
       if (debounce !== 0) window.clearTimeout(debounce)
     }
-  }, [prefs.petEnabled, prefs.petMotion, later, showFlash])
+  }, [motionOff, later, showFlash])
 
   // 环境感知：有人在滚聊天记录 → 目光跟着内容走一点。
   // 只在指针闲着时才多管闲事（指针在动就只跟指针）；高频滚动要节流，
@@ -569,40 +625,11 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
   // 状态变了就换一句台词（同一状态内不换，免得闪）。
   useEffect(() => { setStateSeq((n) => n + 1) }, [petState])
 
-  // 落位：优先用记住的位置；没有记录过就用右下角默认位。
-  // 记住的位置也要夹回当前视口——在大屏上摆的宠物，换到小屏不能跑到屏幕外找不着。
-  const size = Math.round(PET_BASE_SIZE * prefs.petScale)
+  // 记录的是拖动后的位置。窗口变化时临时收回可见区域，扩大后恢复原位。
   useEffect(() => {
-    if (position !== null) return
-    const fallbackX = window.innerWidth - size - 24
-    const fallbackY = window.innerHeight - size - 24
-    setPosition({
-      x: clampCoord(prefs.petX ?? fallbackX, window.innerWidth),
-      y: clampCoord(prefs.petY ?? fallbackY, window.innerHeight),
-    })
-  }, [position, size, prefs.petX, prefs.petY])
-
-  // 贴边修正：气泡和菜单都以宠物为中心，宠物靠边时会被裁掉。
-  // 这里把整体往里推——推的量取自最宽的菜单，两边就不会错位。
-  useEffect(() => {
-    const element = rootRef.current
-    if (!element) return
-    const rect = element.getBoundingClientRect()
-    const center = rect.left + rect.width / 2
-    const half = MENU_WIDTH / 2
-    const clamped = Math.min(Math.max(center, EDGE_MARGIN + half), window.innerWidth - EDGE_MARGIN - half)
-    element.style.setProperty('--pet-edge-shift', `${(clamped - center).toFixed(1)}px`)
-  }, [position, size])
-
-  // 菜单开在上方还是下方：顶部空间不够就翻到下面。
-  const [menuBelow, setMenuBelow] = useState(false)
-  const toggleMenu = useCallback(() => {
-    const element = rootRef.current
-    if (element) {
-      const rect = element.getBoundingClientRect()
-      setMenuBelow(rect.top < MENU_HEIGHT + EDGE_MARGIN * 2)
-    }
-    setMenuOpen((open) => !open)
+    const resize = (): void => setViewport({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', resize)
+    return () => { window.removeEventListener('resize', resize) }
   }, [])
 
   /**
@@ -644,13 +671,13 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
     spinSeqRef.current += 1
     setSpinning(true)
     showFlash(pickKey(SPIN_LINES, spinSeqRef.current), SPIN_MS + DIZZY_MS + 400)
-    if (prefs.petMotion !== 'off') spawnHearts()
+    if (!motionOff) spawnHearts()
     later(() => {
       setSpinning(false)
       setDizzy(true)
     }, SPIN_MS)
     later(() => { setDizzy(false) }, SPIN_MS + DIZZY_MS)
-  }, [later, prefs.petMotion, showFlash, spawnHearts, touchInteraction])
+  }, [later, motionOff, showFlash, spawnHearts, touchInteraction])
 
   /** 长按摸摸：果冻鼓起 + 大腮红 + 心心。 */
   const firePat = useCallback((): void => {
@@ -659,9 +686,9 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
     setPatting(true)
     showBubbleFor(PAT_MS + 200)
     showFlash(pickKey(PAT_LINES, patSeqRef.current))
-    if (prefs.petMotion !== 'off') spawnHearts()
+    if (!motionOff) spawnHearts()
     later(() => { setPatting(false) }, PAT_MS)
-  }, [later, prefs.petMotion, showBubbleFor, showFlash, spawnHearts, touchInteraction])
+  }, [later, motionOff, showBubbleFor, showFlash, spawnHearts, touchInteraction])
 
   /** 戳一下：挤压 + 换台词 + 冒心心；连戳（双击）升级成转圈；
       打盹中被戳则是惊醒——小跳一吓，并把这一下当成活动（真的醒了）。 */
@@ -687,21 +714,17 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
     setPoking(true)
     showBubbleFor(POKE_MS)
     runSquash()
-    spawnHearts()
-  }, [later, petState, runSquash, showBubbleFor, showFlash, spawnHearts, startSpin, touchInteraction])
+    if (!motionOff) spawnHearts()
+  }, [later, motionOff, petState, runSquash, showBubbleFor, showFlash, spawnHearts, startSpin, touchInteraction])
 
   useEffect(() => {
     if (!poking) return
     const timer = window.setTimeout(() => { setPoking(false) }, POKE_MS)
     return () => { window.clearTimeout(timer) }
-  }, [poking])
+  }, [poking, pokeSeq])
 
   const onPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
-    // 菜单里的按下**不能**被当成拖拽起点：一旦在这里抓了指针，
-    // pointerup 就被宠物吃掉，菜单项永远等不到 click（浏览器只把 click
-    // 派发到按下/抬起两点的最近公共祖先）。
-    if (event.target instanceof Node && menuRef.current?.contains(event.target)) return
+    if (event.button !== 0 || dragRef.current) return
     const element = rootRef.current
     if (!element) return
     const rect = element.getBoundingClientRect()
@@ -719,7 +742,6 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       y: rect.top,
     }
     element.setPointerCapture(event.pointerId)
-    setDragging(true)
     // 开始拖拽 = 收起菜单（菜单和拖拽不能同时在场）。
     setMenuOpen(false)
     // 长按计时：按住不动满 LONG_PRESS_MS 就是「摸摸」；中途拖动立即取消，
@@ -739,16 +761,16 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
     const element = rootRef.current
     const swing = swingRef.current
     if (!drag || !element || drag.pointerId !== event.pointerId) return
-    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 4) {
-      // 拖动成立：长按作废。
-      if (!drag.moved && pressTimerRef.current !== 0) {
-        window.clearTimeout(pressTimerRef.current)
-        pressTimerRef.current = 0
-      }
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 4) return
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = 0
       drag.moved = true
+      setDragging(true)
     }
-    const x = clampCoord(event.clientX - drag.offsetX, window.innerWidth)
-    const y = clampCoord(event.clientY - drag.offsetY, window.innerHeight)
+    const x = clampCoord(event.clientX - drag.offsetX, window.innerWidth, size)
+    const y = clampCoord(event.clientY - drag.offsetY, window.innerHeight, size)
+    if (bubbleRef.current) placePopup(bubbleRef.current, x, y, size)
     drag.x = x
     drag.y = y
     // 拖拽中直接改样式，避免每帧重渲染整棵树。
@@ -765,21 +787,26 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       const angle = swingAngle(velocity, 14)
       swing.style.transform = `rotate(${angle.toFixed(2)}deg) translateY(3px)`
     }
-  }, [motionOff])
+  }, [motionOff, size])
 
   const endDrag = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     const element = rootRef.current
     const swing = swingRef.current
+    if (!drag || !element || drag.pointerId !== event.pointerId) return
     if (pressTimerRef.current !== 0) {
       window.clearTimeout(pressTimerRef.current)
       pressTimerRef.current = 0
     }
     dragRef.current = null
     setDragging(false)
-    if (!drag || !element) return
     if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId)
     if (swing !== null) swing.style.transform = ''
+    if (event.type === 'pointercancel') {
+      element.style.left = `${x}px`
+      element.style.top = `${y}px`
+      return
+    }
     if (!drag.moved) {
       // 长按已经把这次按住消费成「摸摸」，抬起不再补一刀戳。
       if (patFiredRef.current) {
@@ -790,40 +817,68 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       return
     }
     touchInteraction()
-    setPosition({ x: drag.x, y: drag.y })
     savePrefs({ ...prefs, petX: drag.x, petY: drag.y })
     // 松手落地：一记小弹跳——被「放下来」而不是「传送」。
     setLanding(true)
     later(() => { setLanding(false) }, LAND_MS)
-  }, [later, onPoke, prefs, touchInteraction])
+  }, [later, onPoke, prefs, touchInteraction, x, y])
 
-  // 菜单：点外面或按 Esc 关闭。
-  // 注意：必须忽略菜单**内部**的 pointerdown——否则菜单会先被关掉，
-  // 菜单项的 click 永远等不到（点外部与点菜单项在事件顺序上无法区分）。
+  // 打开时聚焦当前角色，退出时把焦点还给桌宠。
+  useLayoutEffect(() => {
+    if (!menuOpen) return
+    menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({ preventScroll: true })
+  }, [menuOpen])
+
   useEffect(() => {
     if (!menuOpen) return
-    const close = (event: PointerEvent): void => {
-      const menu = menuRef.current
-      if (menu !== null && event.target instanceof Node && menu.contains(event.target)) return
+    const closeOutside = (event: Event): void => {
+      if (event.target instanceof Node && (rootRef.current?.contains(event.target) || menuRef.current?.contains(event.target))) return
       setMenuOpen(false)
     }
-    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') setMenuOpen(false) }
-    window.addEventListener('pointerdown', close)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', closeOutside, true)
+    window.addEventListener('focusin', closeOutside)
     return () => {
-      window.removeEventListener('pointerdown', close)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', closeOutside, true)
+      window.removeEventListener('focusin', closeOutside)
     }
   }, [menuOpen])
 
-  /** 改一个偏好并立刻落盘（菜单里用）。 */
-  const patchPrefs = useCallback((patch: Partial<RainbowPrefs>): void => {
-    const next = { ...prefs, ...patch }
-    setPrefs(next)
-    savePrefs(next)
-  }, [prefs])
+  function closeMenu(): void {
+    setMenuOpen(false)
+    hitRef.current?.focus({ preventScroll: true })
+  }
 
-  if (!prefs.petEnabled) return null
+  function handleMenuKey(event: React.KeyboardEvent<HTMLDivElement>): void {
+    const { key, currentTarget } = event
+    if (key === 'Escape' || key === 'Tab') {
+      if (key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      closeMenu()
+      return
+    }
+    const buttons = Array.from(currentTarget.querySelectorAll<HTMLButtonElement>('button'))
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    let next: number
+    switch (key) {
+      case 'Home': next = 0; break
+      case 'End': next = buttons.length - 1; break
+      case 'ArrowLeft':
+      case 'ArrowUp': next = (index - 1 + buttons.length) % buttons.length; break
+      case 'ArrowRight':
+      case 'ArrowDown': next = (index + 1) % buttons.length; break
+      default: return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    buttons[next]?.focus()
+  }
+
+  function patchPrefs(patch: Partial<RainbowPrefs>): void {
+    savePrefs({ ...prefs, ...patch })
+    closeMenu()
+  }
 
   // 台词优先级：拖拽 > 一次性反应（转圈/摸摸/踉跄/伸懒腰）> 戳 > 常驻状态。
   const bubbleKey: RainbowKey = dragging
@@ -833,177 +888,200 @@ export function PetRoot(props: PropsRuntime<'shell.overlay'>): React.ReactElemen
       : poking
         ? pickKey(POKE_LINES, pokeSeq)
         : pickKey(STATE_LINES[petState], stateSeq)
-  const showBubble = flash !== null || hovered || bubbleOn || petState === 'waiting' || petState === 'error'
+  const alert = !dragging && !flash && !poking && (petState === 'waiting' || petState === 'error')
+  const showBubble = !menuOpen && (dragging || flash !== null || hovered || bubbleOn || alert)
+
+  // 气泡宽高随台词和语言变化。首帧即按实际尺寸落位，字体加载后再校正。
+  useLayoutEffect(() => {
+    const popup = menuRef.current ?? bubbleRef.current
+    if (!popup || (!menuOpen && !showBubble)) return
+    const place = (): void => {
+      const drag = dragRef.current
+      placePopup(popup, drag?.x ?? x, drag?.y ?? y, size)
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(place)
+    observer.observe(popup)
+    return () => { observer.disconnect() }
+  }, [menuOpen, showBubble, bubbleKey, localeRevision, viewport, x, y, size, prefs.petEnabled])
+
+  if (!prefs.petEnabled) return null
 
   return (
-    <div
-      ref={rootRef}
-      className={styles.pet}
-      data-state={petState}
-      data-ball={prefs.petBall}
-      data-dragging={dragging ? 'true' : 'false'}
-      data-remote={remoteHealthy ? 'connected' : 'offline'}
-      data-motion={prefs.petMotion}
-      data-spin={spinning ? 'true' : undefined}
-      data-dizzy={dizzy ? 'true' : undefined}
-      data-pat={patting ? 'true' : undefined}
-      data-stumble={stumbling ? 'true' : undefined}
-      data-stretch={stretching ? 'true' : undefined}
-      data-startle={startling ? 'true' : undefined}
-      data-land={landing ? 'true' : undefined}
-      data-hum={humming ? 'true' : undefined}
-      data-entrance={entrance ?? undefined}
-      style={{
-        left: position?.x ?? undefined,
-        top: position?.y ?? undefined,
-        width: size,
-        height: size,
-      }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onMouseEnter={() => { setHovered(true) }}
-      onMouseLeave={() => { setHovered(false) }}
-      onContextMenu={(event) => { event.preventDefault(); toggleMenu() }}
-    >
-      <span className={styles.aura} aria-hidden="true" />
-      {/* 读屏播报只在「等你 / 出错」这两种需要用户行动的状态开启——
-          闲聊台词播出来只会是噪声。 */}
-      <span
-        className={styles.bubble}
-        role="status"
-        aria-live={petState === 'waiting' || petState === 'error' ? 'polite' : 'off'}
-        data-visible={showBubble ? 'true' : 'false'}
-      >
-        {translatePet(bubbleKey)}
-      </span>
-
-      <button
-        type="button"
-        className={styles.hit}
-        aria-label={translatePet('petName')}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onKeyDown={(event) => {
-          // 菜单也要能纯键盘打开（ContextMenu 键 / Shift+F10）——
-          // 右键可达的功能，键盘也该可达。
-          if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-            event.preventDefault()
-            toggleMenu()
-          }
+    <>
+      <div
+        ref={rootRef}
+        className={styles.pet}
+        data-state={petState}
+        data-ball={prefs.petBall}
+        data-dragging={dragging ? 'true' : 'false'}
+        data-remote={remoteHealthy ? 'connected' : 'offline'}
+        data-motion={prefs.petMotion}
+        data-spin={spinning ? 'true' : undefined}
+        data-dizzy={dizzy ? 'true' : undefined}
+        data-pat={patting ? 'true' : undefined}
+        data-stumble={stumbling ? 'true' : undefined}
+        data-stretch={stretching ? 'true' : undefined}
+        data-startle={startling ? 'true' : undefined}
+        data-land={landing ? 'true' : undefined}
+        data-hum={humming ? 'true' : undefined}
+        data-entrance={entrance ?? undefined}
+        style={{
+          left: x,
+          top: y,
+          width: size,
+          height: size,
         }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onMouseEnter={() => { setHovered(true) }}
+        onMouseLeave={() => { setHovered(false) }}
+        onContextMenu={(event) => { event.preventDefault(); setMenuOpen(true) }}
       >
-        <span className={styles.motion} ref={motionRef}>
-          <span className={styles.swing} ref={swingRef}>
-            <span className={styles.squash} ref={squashRef}>
-              <span className={styles.body}>
-                <span className={styles.sheen} />
-                <span className={styles.rim} />
-                <span className={styles.face}>
-                  <span className={styles.eyeLeft}><span className={styles.pupil} ref={lookRefCallbacks[0]} /><span className={styles.glint} ref={lookRefCallbacks[1]} /><span className={styles.glintDot} ref={lookRefCallbacks[2]} /><span className={styles.dizzyX} aria-hidden="true" /></span>
-                  <span className={styles.eyeRight}><span className={styles.pupil} ref={lookRefCallbacks[3]} /><span className={styles.glint} ref={lookRefCallbacks[4]} /><span className={styles.glintDot} ref={lookRefCallbacks[5]} /><span className={styles.dizzyX} aria-hidden="true" /></span>
-                  <span className={styles.blushLeft} />
-                  <span className={styles.blushRight} />
-                  <span className={styles.mouth}><span className={styles.tongue} /></span>
-                </span>
-                <span className={styles.sweat} aria-hidden="true" />
+        {/* 读屏播报只在「等你 / 出错」这两种需要用户行动的状态开启——
+            闲聊台词播出来只会是噪声。 */}
+        <span
+          ref={bubbleRef}
+          className={ui.bubble}
+          role="status"
+          aria-live={alert ? 'polite' : 'off'}
+          data-tone={alert ? petState : undefined}
+          data-visible={showBubble ? 'true' : 'false'}
+        >
+          {alert && <Icon name={petState === 'waiting' ? 'waiting' : 'error'} />}
+          {translatePet(bubbleKey)}
+        </span>
+
+        <button
+          type="button"
+          ref={hitRef}
+          className={styles.hit}
+          onClick={(event) => { if (event.detail === 0) onPoke() }}
+          aria-label={translatePet('petName')}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onKeyDown={(event) => {
+            // 菜单也要能纯键盘打开（ContextMenu 键 / Shift+F10）——
+            // 右键可达的功能，键盘也该可达。
+            if (event.key === 'ArrowDown' || event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+              event.preventDefault()
+              setMenuOpen(true)
+            }
+          }}
+        >
+          <span className={styles.motion} ref={motionRef}>
+            <span className={styles.swing} ref={swingRef}>
+              <span className={styles.squash} ref={squashRef}>
+                <PetBody ball={prefs.petBall} look={lookRefCallbacks} />
               </span>
             </span>
           </span>
-        </span>
-        <span className={styles.shock} key={pokeSeq} aria-hidden="true" />
-        <span className={styles.sparkles} aria-hidden="true">
-          <span className={styles.sparkle}>✦</span>
-          <span className={styles.sparkle}>✧</span>
-          <span className={styles.sparkle}>✦</span>
-        </span>
-        <span className={styles.zzz} aria-hidden="true">z z</span>
-        {hearts.map((heart) => (
-          <span
-            key={heart.id}
-            className={styles.heart}
-            style={{ left: `${50 + heart.dx / 2}%`, top: `${52 + heart.dy}%`, animationDelay: `${heart.delay}ms` }}
-            aria-hidden="true"
-          >
-            {heart.char === '♪'
-              ? <span className={styles.note}>{heart.char}</span>
-              : <span className={styles.heartShape} />}
+          <span className={styles.shock} key={pokeSeq} aria-hidden="true" />
+          <span className={styles.sparkles} aria-hidden="true">
+            <span className={styles.sparkle}>✦</span>
+            <span className={styles.sparkle}>✧</span>
+            <span className={styles.sparkle}>✦</span>
           </span>
-        ))}
-      </button>
-      <span className={styles.shadow} aria-hidden="true" />
-
+          <span className={styles.zzz} aria-hidden="true">z z</span>
+          {hearts.map((heart) => (
+            <span
+              key={heart.id}
+              className={styles.heart}
+              style={{ left: `${50 + heart.dx / 2}%`, top: `${52 + heart.dy}%`, animationDelay: `${heart.delay}ms` }}
+              aria-hidden="true"
+            >
+              {heart.char === '♪'
+                ? <span className={styles.note}>{heart.char}</span>
+                : <span className={styles.heartShape} />}
+            </span>
+          ))}
+        </button>
+        <span className={styles.shadow} aria-hidden="true" />
+      </div>
       {menuOpen && (
         <div
           ref={menuRef}
-          className={styles.menu}
+          className={ui.menu}
+          data-motion={prefs.petMotion}
           role="menu"
+          onKeyDown={handleMenuKey}
+          onContextMenu={(event) => { event.preventDefault() }}
           aria-label={translatePet('petMenu')}
-          data-below={menuBelow ? 'true' : 'false'}
         >
-          <div className={styles.menuRow}>
-            <span className={styles.menuLabel}>{translatePet('petMenuScope')}</span>
-            <div className={styles.menuChips}>
+          <div role="group" aria-label={translatePet('petBall')}>
+            <span className={ui.label}><Icon name="pet" />{translatePet('petBall')}</span>
+            <div className={ui.characters}>
+              {PET_BALLS.map((ball) => (
+                <button
+                  key={ball.value}
+                  type="button"
+                  tabIndex={-1}
+                  role="menuitemradio"
+                  aria-label={translatePet(ball.key)}
+                  aria-checked={prefs.petBall === ball.value}
+                  className={ui.character}
+                  onClick={() => { patchPrefs({ petBall: ball.value }) }}
+                >
+                  <span className={ui.portrait} aria-hidden="true"><PetPortrait ball={ball.value} /></span>
+                  {translatePet(ball.key)}
+                  {prefs.petBall === ball.value && <span className={ui.check}><Icon name="check" /></span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={ui.row} role="group" aria-label={translatePet('petMenuScope')}>
+            <span className={ui.label}><Icon name="scope" />{translatePet('petMenuScope')}</span>
+            <div className={ui.segment}>
               {(['all', 'current'] as PetScope[]).map((scope) => (
                 <button
                   key={scope}
                   type="button"
+                  tabIndex={-1}
                   role="menuitemradio"
                   aria-checked={prefs.petScope === scope}
-                  className={prefs.petScope === scope ? `${styles.chip} ${styles.chipActive}` : styles.chip}
-                  onClick={() => { patchPrefs({ petScope: scope }); setMenuOpen(false) }}
+                  className={ui.choice}
+                  onClick={() => { patchPrefs({ petScope: scope }) }}
                 >
                   {translatePet(scope === 'all' ? 'petMenuScopeAll' : 'petMenuScopeCurrent')}
                 </button>
               ))}
             </div>
           </div>
-          <div className={styles.menuRow}>
-            <span className={styles.menuLabel}>{translatePet('petMenuSize')}</span>
-            <div className={styles.menuChips}>
+          <div className={ui.row} role="group" aria-label={translatePet('petMenuSize')}>
+            <span className={ui.label}><Icon name="size" />{translatePet('petMenuSize')}</span>
+            <div className={ui.segment}>
               {SIZE_OPTIONS.map((option) => (
                 <button
                   key={option.value}
                   type="button"
+                  tabIndex={-1}
                   role="menuitemradio"
                   aria-checked={prefs.petScale === option.value}
-                  className={prefs.petScale === option.value ? `${styles.chip} ${styles.chipActive}` : styles.chip}
-                  onClick={() => { patchPrefs({ petScale: option.value }); setMenuOpen(false) }}
+                  className={ui.choice}
+                  onClick={() => { patchPrefs({ petScale: option.value }) }}
                 >
                   {translatePet(option.key)}
                 </button>
               ))}
             </div>
           </div>
-          <div className={styles.menuRow}>
-            <span className={styles.menuLabel}>{translatePet('petBall')}</span>
-            <div className={styles.menuChips}>
-              {PET_BALLS.map((ball) => (
-                <button
-                  key={ball.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={prefs.petBall === ball.value}
-                  className={prefs.petBall === ball.value ? `${styles.chip} ${styles.chipActive}` : styles.chip}
-                  onClick={() => { patchPrefs({ petBall: ball.value }); setMenuOpen(false) }}
-                >
-                  <span className={styles.dot} style={{ background: ball.color }} aria-hidden="true" />
-                  {translatePet(ball.key)}
-                </button>
-              ))}
-            </div>
+          <div className={ui.footer}>
+            <button
+              type="button"
+              tabIndex={-1}
+              role="menuitem"
+              className={ui.hide}
+              onClick={() => { patchPrefs({ petEnabled: false }) }}
+            >
+              <Icon name="hide" />
+              {translatePet('petMenuHide')}
+            </button>
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            className={styles.menuItem}
-            onClick={() => { patchPrefs({ petEnabled: false }); setMenuOpen(false) }}
-          >
-            {translatePet('petMenuHide')}
-          </button>
         </div>
       )}
-    </div>
+    </>
   )
 }

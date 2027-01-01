@@ -14,19 +14,21 @@ const RAINBOW_MODE = params.get('rainbow') ?? 'angle'
 const USE_REFERENCE = params.get('ref') === '1'
 
 if (USE_REFERENCE) {
+  document.getElementById('pet-host').replaceChildren(document.getElementById('pet-ref').content)
   for (const [id, on] of [['css-pet', false], ['css-pet-ref', true], ['css-rainbow', false], ['css-rainbow-ref', true]]) {
     const el = document.getElementById(id)
     if (el) el.disabled = !on
   }
 }
 
-const LOOK_MAX = 5.5
+const LOOK_MAX = USE_REFERENCE ? 5.5 : 104 * 0.05
 const LOOK_IDLE_MS = 3000
 const WANDER_RECOVER_MS = 1500
 const SQUASH_MS = 420
 
 const root = document.querySelector('.pet')
 const motion = document.querySelector('.motion')
+const swing = document.querySelector('.swing')
 const pupils = [...document.querySelectorAll('.pupil, .glint, .glintDot')]
 
 function lookVector(dx, dy, max) {
@@ -51,8 +53,8 @@ let recoverTimer = 0
 
 function writeLook(x, y) {
   if (LOOK_MODE === 'direct') {
-    // 优化：只写需要动的三个元素的 transform，不碰继承型自定义属性。
     for (const el of pupils) el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`
+    if (swing && !drag) swing.style.transform = `rotate(${(x * .22).toFixed(3)}deg)`
     return
   }
   root.style.setProperty('--pet-look-x', `${x.toFixed(2)}px`)
@@ -126,6 +128,9 @@ hit.addEventListener('pointermove', (e) => {
 hit.addEventListener('pointerup', () => { drag = null; root.removeAttribute('data-dragging'); motion.style.transform = '' })
 
 /* ——— 桌宠变体：几何过渡 → 合成属性 ——— */
+if (!USE_REFERENCE && LOOK_MODE === 'var') {
+  for (const el of pupils) el.style.transform = 'translate(var(--pet-look-x, 0px), var(--pet-look-y, 0px))'
+}
 if (params.get('pet') === 'no-geo') {
   document.documentElement.dataset.rsPet = 'no-geo'
 }

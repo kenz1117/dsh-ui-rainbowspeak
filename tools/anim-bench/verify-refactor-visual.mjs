@@ -10,7 +10,7 @@
  * 本工具现在用于量化「形象改了多少」，不再是「有没有意外改动」的闸门。
  * 真正的逐帧回归用 verify-pet-visual.mjs（与基准图逐像素比）。
  *
- * 做法：用同一套标记，分别套「冻结的改造前样式」与「当前样式」，
+ * 做法：用同一套预览页，分别装载冻结版本与当前版本各自的样式和标记，
  * 渲染成两张图后逐像素比对。连续动画（呼吸/点头/跳跃/眨眼）会因截图
  * 相位不同而误判成差异，所以比对前先把动画整体移除（animation: none），
  * 让两张图都停在确定的状态上。
@@ -41,28 +41,16 @@ const CHROME = process.env.CHROME_PATH
     .find((p) => existsSync(p))
 if (CHROME === undefined) throw new Error('找不到 Chrome：设 CHROME_PATH 环境变量')
 
-/* 1) 生成「改造前」的对照预览页：同一套标记 + 冻结的基准样式。 */
+/* 1) 同一预览脚本生成新版及冻结版，避免拷贝脚本后相对路径失效。 */
 const REF_CSS = join(here, 'reference/pet.module.css')
-if (!existsSync(REF_CSS)) throw new Error('缺少基准样式：tools/anim-bench/reference/pet.module.css')
-await new Promise((resolve, reject) => {
-  const child = spawn(process.execPath, ['scripts/preview-pet.mjs'], { cwd: repoRoot, stdio: 'ignore' })
-  child.on('exit', (code) => { code === 0 ? resolve() : reject(new Error('生成预览页失败')) })
-})
-const previewScript = await readFile(join(repoRoot, 'scripts/preview-pet.mjs'), 'utf8')
-await writeFile(
-  join(OUT, 'preview-pet-ref.mjs'),
-  previewScript
-    .replace("?? join(repoRoot, 'src/client/pet.module.css')", `?? ${JSON.stringify(REF_CSS)}`)
-    .replace("const outDir = join(repoRoot, 'preview')", `const outDir = ${JSON.stringify(OUT)}`)
-    .replace("?? join(outDir, 'pet-states.html')", `?? join(outDir, 'pet-states-ref.html')`),
-)
-await new Promise((resolve, reject) => {
-  const child = spawn(process.execPath, [join(OUT, 'preview-pet-ref.mjs')], { cwd: repoRoot, stdio: 'ignore' })
-  child.on('exit', (code) => { code === 0 ? resolve() : reject(new Error('生成基准预览页失败')) })
-})
-
 const NEW_PAGE = join(repoRoot, 'preview/pet-states.html')
 const REF_PAGE = join(OUT, 'pet-states-ref.html')
+for (const args of [[], [REF_CSS, REF_PAGE, '--reference']]) {
+  await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['scripts/preview-pet.mjs', ...args, '--no-sim'], { cwd: repoRoot, stdio: 'inherit' })
+    child.on('exit', (code) => { code === 0 ? resolve() : reject(new Error('生成预览页失败')) })
+  })
+}
 
 /* 2) 起服务，把两页都渲染出来比对。 */
 const server = createServer(async (req, res) => {

@@ -43,16 +43,20 @@ const evaluate = async (expression) => { const r = await send('Runtime.evaluate'
 await send('Page.enable'); await send('Runtime.enable')
 await send('Page.navigate', { url: 'http://127.0.0.1:8913/' })
 await sleep(2200)
-/* 冻结动画；藏掉球外效果（aura/shadow），差分只评球本身。 */
-await evaluate(`(()=>{const st=document.createElement('style');st.textContent='*,*::before,*::after{animation:none!important;transition:none!important}.aura,.shadow{display:none!important}';document.head.appendChild(st)})()`)
+/* 用原色档核对参考图，关闭动画和投影。 */
+await evaluate(`(() => {
+  document.documentElement.dataset.petFinish = 'flat'
+  const st = document.createElement('style')
+  st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}.shadow{display:none!important}'
+  document.head.appendChild(st)
+})()`)
 await sleep(400)
 
 /* 截实现侧每球的脸盒（= 球 = 2R） */
 const shots = {}
 for (const name of ['pink', 'yellow', 'red', 'green', 'blue']) {
   const rect = await evaluate(`(()=>{
-    const el=[...document.querySelectorAll('.cell.big')].find(e=>e.textContent.includes('${{pink:'粉粉',yellow:'黄黄',red:'红红',green:'绿绿',blue:'蓝蓝'}[name]}'))
-    const f=el.querySelector('.face').getBoundingClientRect()
+    const f = document.querySelector('.matrix [data-ball="${name}"][data-state="resting"] .face').getBoundingClientRect()
     return [f.x+window.scrollX, f.y+window.scrollY, f.width, f.height]
   })()`)
   const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: rect[0], y: rect[1], width: rect[2], height: rect[3], scale: 3 } })

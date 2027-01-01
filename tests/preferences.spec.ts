@@ -11,6 +11,7 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-rainbow-side')
   document.documentElement.removeAttribute('data-rainbow-breathe')
   document.documentElement.removeAttribute('data-rainbow-glow')
+  document.documentElement.removeAttribute('data-pet-finish')
   document.documentElement.removeAttribute('data-pet-off')
   document.documentElement.removeAttribute('data-pet-scope')
   document.documentElement.removeAttribute('style')
@@ -59,6 +60,17 @@ describe('clampPrefs', () => {
     }
     expect(clampPrefs({ petBall: 'purple' }).petBall).toBe('red')
     expect(clampPrefs({ petBall: 2 }).petBall).toBe('red')
+  })
+
+  it('旧偏好保留角色，球面光晕可以与输入框柔光独立保存和恢复', () => {
+    localStorage.setItem('dsh-ui-rainbowspeak.prefs', JSON.stringify({ petBall: 'blue', glow: true }))
+    expect(loadPrefs()).toMatchObject({ petBall: 'blue', petFinish: 'luminous', glow: true })
+    for (const petFinish of ['flat', 'soft', 'luminous'] as const) {
+      savePrefs({ ...loadPrefs(), petFinish })
+      expect(loadPrefs()).toMatchObject({ petFinish, glow: true })
+      expect(document.documentElement.dataset.petFinish).toBe(petFinish)
+    }
+    expect(clampPrefs({ petFinish: 'invalid' }).petFinish).toBe(DEFAULT_PREFS.petFinish)
   })
 
   it('桌宠坐标只接受有限数，畸形值回落默认落位', () => {

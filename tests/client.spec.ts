@@ -3,8 +3,9 @@
  * jsdom 环境下直接调用 apply，用假 ctx 记录 effect 工厂与 disposer。
  * apply 还会注册 locale/slots——假 ctx 提供 minimal 形状即可。
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apply } from '../src/client/index.ts'
+import { mountRainbowRing } from '../src/client/rainbow-ring.ts'
 
 /** 测试假 ctx：记录 effect 工厂返回的 disposer，立即执行工厂体（模拟 cordis effect 语义）。 */
 function fakeCtx() {
@@ -47,6 +48,29 @@ describe('client apply', () => {
     document.documentElement.removeAttribute('data-rainbow-state')
     document.documentElement.removeAttribute('style')
     localStorage.clear()
+  })
+
+  it('设置预览晚挂载和重绘后仍有一圈描边，卸载只移除插件自己的元素', async () => {
+    const preview = document.createElement('div')
+    preview.dataset.rainbowPreview = 'idle'
+    const unrelated = document.createElement('div')
+    unrelated.className = 'rs-glow'
+    const dispose = mountRainbowRing()
+    try {
+      document.body.append(preview, unrelated)
+      await vi.waitFor(() => expect(preview.querySelector('.rs-ring')).not.toBeNull())
+      expect(document.querySelector('[data-composer-card]')).toBeNull()
+      preview.replaceChildren('新的内容')
+      await vi.waitFor(() => expect(preview.querySelectorAll('.rs-ring')).toHaveLength(1))
+      expect(preview.querySelectorAll('.rs-glow')).toHaveLength(1)
+      dispose()
+      expect(preview.innerHTML).toBe('新的内容')
+      expect(unrelated.isConnected).toBe(true)
+    } finally {
+      dispose()
+      preview.remove()
+      unrelated.remove()
+    }
   })
 
   it('注入一个 style 标签并携带插件归属标识', () => {
