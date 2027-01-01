@@ -1,182 +1,151 @@
 <div align="center">
 
-# dsh-ui-rainbowspeak
+# RainbowSpeak 虹语
 
-<p align="center"><b>RainbowSpeak</b> (虹语) adds a flowing rainbow border to the chat composer. Pick one of five Mayday Ba-Ji Balls for <b>Prism</b> (小虹), a companion that follows your pointer, waits for your confirmation, and celebrates completed turns.</p>
+Add a rainbow border to the DeepSeek Harness composer and pick one of five Mayday Ba-Ji Balls to keep you company.
+
+[![npm](https://img.shields.io/npm/v/@kenz1117/dsh-ui-rainbowspeak?logo=npm)](https://www.npmjs.com/package/@kenz1117/dsh-ui-rainbowspeak)
+[![GitHub stars](https://img.shields.io/github/stars/kenz1117/dsh-ui-rainbowspeak?logo=github)](https://github.com/kenz1117/dsh-ui-rainbowspeak/stargazers)
+[![MIT](https://img.shields.io/github/license/kenz1117/dsh-ui-rainbowspeak)](LICENSE)
+[![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)
+
+[中文](README.md) · **English** · [v0.7.0 release notes](https://github.com/kenz1117/dsh-ui-rainbowspeak/releases/tag/v0.7.0)
+
+![Red at rest in light mode and Blue asking for confirmation above an amber border in dark mode](assets/preview-en.png)
+
+</div>
+
+When the rainbow speeds up, your current session is working. An amber border and a question mark above Prism mean it’s your turn to approve an action or answer a question.
+
+**v0.7.0** fixes a rounded square that appeared around the pet in some DSH themes. The five characters keep their original colors and faces. You can now adjust the glow and preview all six expressions in settings.
+
+## Install or upgrade
+
+**Desktop app** — Open **Plugins** and use the package name `@kenz1117/dsh-ui-rainbowspeak` to install or update the plugin. After upgrading, restart DSH and open **Settings → Rainbow border**.
+
+**Command line** — Make sure pnpm is on your PATH. Replace `web` with the profile you use to start DSH and choose the command that fits your setup.
+
+```sh
+# First install
+dsh plugin --profile web add @kenz1117/dsh-ui-rainbowspeak
+
+# Upgrade an existing install
+dsh plugin --profile web update @kenz1117/dsh-ui-rainbowspeak --latest
+```
+
+With hot reload enabled, DSH can pick up a first install immediately. Restart the DSH process for that profile after an upgrade.
+
+## Pick a Mayday Ba-Ji Ball
+
+Open **Settings → Rainbow border → Desktop pet**. Red has a deadpan stare, Yellow has sleepy eyelids, and Pink has big blue eyes. Blue keeps those yellow glasses on even during a nap. Green goes cross-eyed. Each character reacts to the same session events with a different expression.
 
 <p align="center">
-  <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/kenz1117/dsh-ui-rainbowspeak?logo=github"></a>
-  <a href="https://www.npmjs.com/package/@kenz1117/dsh-ui-rainbowspeak"><img alt="npm version" src="https://img.shields.io/npm/v/@kenz1117/dsh-ui-rainbowspeak?logo=npm"></a>
-  <a href="https://www.npmjs.com/package/@kenz1117/dsh-ui-rainbowspeak"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@kenz1117/dsh-ui-rainbowspeak?logo=npm"></a>
-  <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/github/license/kenz1117/dsh-ui-rainbowspeak"></a>
-  <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
-  <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak"><img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/kenz1117/dsh-ui-rainbowspeak?logo=github"></a>
-  <a href="https://github.com/kenz1117/dsh-ui-rainbowspeak/graphs/contributors"><img alt="GitHub contributors" src="https://img.shields.io/github/contributors/kenz1117/dsh-ui-rainbowspeak"></a>
-  <a href="https://awesome-dsh-plugin.com"><img alt="Awesome DSH Plugin" src="https://awesome-dsh-plugin.com/badge.svg"></a>
+  <img src="assets/09-pet-glow.png" width="640" alt="Red, Yellow, Pink, Blue and Green in Luminous mode on light and dark backgrounds">
 </p>
 
-[中文](README.md) · [English](README.en.md)
+| Ball glow | Appearance |
+| --- | --- |
+| Flat | Solid colors from the original artwork |
+| Soft | Gentle shading and a faint white glow |
+| Luminous (default) | Brighter highlights with a white rim that fades within 3 pixels of the ball |
 
-</div>
+Preferences save automatically on your device. **Reset pet** restores the default character, glow, size, animation, watch scope and position. To move Prism back without changing any other settings, choose **Return to corner** after dragging the pet.
 
----
+<details>
+<summary>See the pet controls and state selector</summary>
 
-<div align="center">
-  <img src="assets/01-rainbowspeak-default.png" alt="dsh-ui-rainbowspeak — classic rainbow border around the composer card" width="80%">
-</div>
+Use the dropdown above the controls to try Idle, Working, Waiting, Done, Error and Asleep. Changing the preview state leaves your live sessions alone.
 
-<div align="center">
-  <img src="assets/07-pet-states.png" alt="Five characters × six states: resting / working / waiting / celebrating / error / sleeping, each with its own take" width="80%">
-</div>
+<img src="assets/settings-en.png" width="560" alt="Desktop pet settings with Blue selected, Luminous glow and the Waiting preview">
 
-## ✨ Why
+</details>
 
-### Pure decoration, zero intrusion
+### Interact with Prism
 
-No slots taken over, no host patches, no tools registered, no system prompts injected. The rainbow ring is pure browser-side decoration: a `conic-gradient` circle masked down to the card edge, carried by a **rotating layer** — the gradient paints once, then the compositor spins it; the main thread never repaints per frame.
+| Action | Response |
+| --- | --- |
+| Move the pointer | Prism follows it with a glance and a slight lean |
+| Click, double-click or hold | Click for a bounce, double-click for a dizzy spin or hold to give Prism a pat |
+| Drag and release | Prism lands with a small bounce and remembers the new position |
+| Right-click | Switch characters, adjust size or watch scope, or hide the pet |
 
-The pet obeys the same boundary: the host side adds only a **read-only** turn-boundary stream (session id + turn index + end reason), carrying **no chat content, history, or approval details**; the browser side mounts one floating entry on `shell.overlay` and touches nothing else in the host UI.
+With Prism focused, press `Shift+F10` or `↓` to open the menu. Navigate with the arrow keys, select with `Enter` and close with `Esc`. To bring Prism back after hiding it, turn on the switch next to **Mayday Ba-Ji Balls** under **Desktop pet**.
 
-### Five Mayday Ba-Ji Balls with three finishes
+Pet size ranges from **0.6× to 1.6×**. Choose **Full**, **Subtle** or **Off** for animation. Expressions still change when animation is off. Your system’s reduced motion preference takes priority.
 
-![The five characters in Luminous mode on light and dark backgrounds](assets/09-pet-glow.png)
+<details>
+<summary>See all 30 expressions and compare sizes</summary>
 
-Each character keeps its original colors and features, from Red’s deadpan stare and Yellow’s half-closed lids to Pink’s wide eyes, Blue’s yellow glasses and Green’s crossed eyes. Under **Desktop pet → Ball glow**, choose **Flat** (`flat`) for solid colors, **Soft** (`soft`) for gentle shading or the default **Luminous** (`luminous`) for brighter highlights. The composer’s soft glow has its own switch.
+![Five characters in six states, from left to right, Idle, Working, Waiting, Done, Error and Asleep](assets/07-pet-states.png)
 
-Success and failure follow the host's **authoritative turn boundary** (via the Typert remote reading `session/event` `turn/end`): a cancelled turn never gets celebrated — celebrating a cancel would be lying. Without the remote runtime the pet quietly degrades to client-session-only moods, never inventing conclusions.
+![Pointer tracking with simulated host styles and a comparison of Blue at three sizes](assets/08-pet-live.png)
 
-### A pet that interacts
+</details>
 
-- **Eyes follow the pointer**: pupils glide (capped at 5% of body width, further damped per character — the smallest eye-whites get the smallest gain; pupils never slide off the whites), always gliding, never jumping; after a few idle seconds they wander on their own and drift back; the body leans ~1° toward its own gaze;
-- **Poke**: a squash-and-rebound with a "jelly afterquiver" (damped tail, volume-preserving), a spoken line, and two or three candy hearts popping from **above the head**;
-- **Rapid pokes (double-click)**: a full spin, then a dizzy ×_× moment;
-- **Press and hold**: a pat — jelly bulge, happy squint, blush;
-- **Poke while napping**: a startle — it springs up, fully awake;
-- **Drag**: it leans with inertia like hanging from your fingertip, with a landing bounce on release;
-- **Left idle**: it hums a tune, ♪ notes floating out (random 36–60 s cooldown);
-- **Every entrance**: a random intro — pop / airdrop (shadow lands first) / spin / hop;
-- **Right-click** (or `Shift+F10`): a small menu — character / scope / size / hide;
-- **Environment-aware**: stumbles when the window resizes, stretches on waking, glances at scrolling chat — living in the window, not pasted on it;
-- **Motion levels**: full / gentle / off — gentle keeps every reaction with reduced amplitude; off keeps expressions only (system `prefers-reduced-motion` always wins).
+## Read the border
 
-### The border is the session state
+The border follows the **current session**. Prism watches **all sessions** by default, so a question mark can refer to another session even if the border is still rainbow colored. To keep both indicators focused on the same chat, choose **Desktop pet → Watch scope → Current session**.
 
-The ring reflects the conversation in real time: faster while the agent runs (4 s → 1.2 s/turn); amber slow-pulse while a tool approval or question awaits you; red fast-pulse on failures; a one-cycle celebratory flash when a turn completes. Peripheral vision is enough to know where things stand.
+| Current session | Composer border |
+| --- | --- |
+| Idle | Moves at the configured speed and brightens on focus |
+| Working | Speeds up |
+| Waiting for approval or an answer | Pulses slowly in amber |
+| Message or agent error | Pulses quickly in red |
+| Returns to idle after running | Flashes briefly |
 
-### Seven palettes, theme-following included
+Under **Rainbow border**, set the loop duration to **1–10 seconds** and the width to **1–6 pixels**. Show all sides or just the top or bottom edge. You can also reverse the flow or enable breathing. **Soft glow** adds light around the composer and defaults to off. Changing it or choosing **Reset border** leaves the pet settings intact.
 
-Classic rainbow / aurora / sunset / peach / ocean / cyberpunk — plus **follow-theme**, derived from the host brand color via `color-mix`, following light/dark switches instantly.
+Choose from Rainbow, Aurora, Sunset, Peach, Ocean, Neon and Theme. The Theme palette follows the DSH brand color.
 
-## 🎭 The five characters
+<details>
+<summary>See palette examples</summary>
 
-| Character | Eyes | Mouth | Idle motion | Temper |
-| --- | --- | --- | --- | --- |
-| **Hong-Hong** (red) | Round white eyes, green iris | Solid left-pointing wedge + bar | Sharp nods | Tsundere, cool |
-| **Huang-Huang** (yellow) | White eyeball + red half-lid | White grin + mouth-corner bean | Lazy pendulum | Lazy, aloof |
-| **Fen-Fen** (pink) | Big vertical whites, blue iris (cross-eyed) | Wavy stroke | Bounce (squash & stretch) | Derpy, sweet |
-| **Lan-Lan** (blue) | Yellow square frames (size-scaled), dark pupils | Thick V | Metronome breathing | Rational, earnest |
-| **Lyu-Lyv** (green) | Jammed-together small whites, orange iris (overhanging) | Low-left-to-high-right zigzag | Impatient twitch | Grumpy |
+| Neon | Aurora | Sunset |
+| --- | --- | --- |
+| ![Neon](assets/03-cyberpunk-dark.png) | ![Aurora](assets/04-aurora-dark.png) | ![Sunset](assets/05-sunset-dark.png) |
 
-Six states (resting / working / waiting / celebrating / error / sleeping) get a character-specific take on each ball: Huang-Huang's lid presses lower while working and the pupil peeks out while waiting; Lan-Lan's frames keep their shape while sleeping and while blinking. State switches tween via `scale` / `translate` — expressions *become*, they don't snap.
+![Theme palette in light mode](assets/06-theme-follow-light.png)
 
-## 🌈 Features
+</details>
 
-- **Rainbow marquee border**: flowing ribbon around the composer card, driven by a rotating layer — **measured repaints per frame: 360 → 0**.
-- **Soft glow** (optional): a static soft halo spilling past the thin line, easing the hard edge on dark themes. The halo layer deliberately does not rotate — blur on rotating content must re-run every frame, while a static halo is blurred once and cached by the compositor, **zero per-frame cost at steady state**; it follows every palette / state color / edge position / breathing sync ([#1](https://github.com/kenz1117/dsh-ui-rainbowspeak/issues/1)).
-- **Prism** lives on `shell.overlay` and remembers where you drag it. CSS draws the body and facial features.
-- **Five selectable characters** (context menu or settings): ball color is identity, expressions change with state — five base faces + 25 dedicated keyframe sets (five states × five characters), each with its own motion language.
-- **Interaction details**: jelly-afterquiver poke rebound, candy hearts from above the head (2–3, auto-throttled when spam-poked), inertial drag sway, pointer-following pupils + random saccades + gaze lean.
-- **Authoritative turn boundary**: the host half contributes a read-only event stream (`remote.rainbowPet/watch`); the browser half validates every frame with the same Zod schema, requires contiguous sequence numbers, and backs off on gaps.
-- A faint white glow fades within 3 pixels of the ball and stays circular in both themes. Blue’s glasses scale with the pet.
-- **Settings → Rainbow border** shows a live preview of the border and pet in six states. Adjust speed, width, palette, edge, direction, breathing and glow on the border tab. The **Desktop pet** tab offers character, ball glow, scope, motion and size (0.6–1.6×). Changes take effect immediately and persist in `localStorage`. **Reset border** and **Reset pet** each reset only their own group.
+## Session data and compatibility
 
-  ![Settings panel](assets/02-settings-rainbow.png)
+Prism uses a read-only stream from DSH to tell how a turn ended. The stream carries metadata such as session IDs, turn numbers and end reasons. It excludes message text, history and approval details. Prism skips the celebration for cancelled turns. Without Typert or client Remote support, Prism can still indicate work in progress and pending interactions.
 
-- **Under simulated host conditions** (host-like global rules applied — see [`preview/pet-client-sim.html`](preview/pet-client-sim.html)):
+The plugin requires DSH `>=0.1.2-alpha.1`. The interface follows the host language in English or Chinese. You can turn the pet and the border on or off independently.
 
-  ![Pointer tracking and size comparison](assets/08-pet-live.png)
+## Local previews and development
 
-- **Seven palettes**: classic rainbow, aurora, sunset, peach, ocean, cyberpunk, and **follow-theme** (`color-mix` from host brand tokens).
+Download or clone the repository and open these files in a browser. They work offline. The settings demo simulates the host without connecting to live sessions.
 
-  | Cyberpunk | Aurora | Sunset |
-  | --- | --- | --- |
-  | ![Cyberpunk](assets/03-cyberpunk-dark.png) | ![Aurora](assets/04-aurora-dark.png) | ![Sunset](assets/05-sunset-dark.png) |
+| File | What to try |
+| --- | --- |
+| [preview/settings.html](preview/settings.html) | Switch languages, themes and states and try both settings tabs |
+| [preview/pet-states.html](preview/pet-states.html) | Click any expression to see the animation up close |
+| [preview/pet-client-sim.html](preview/pet-client-sim.html) | Check the ball shape, gaze and scaling with simulated host styles |
+| [preview/glow.html](preview/glow.html) | Compare border palettes, widths and glow |
 
-- **Follow-theme** (light mode): the border takes the host brand color and follows theme switches instantly.
+<details>
+<summary>Build, test and run a local checkout</summary>
 
-  ![Follow theme](assets/06-theme-follow-light.png)
-
-- **Session awareness**: the ring speeds up while running; amber slow-pulse while waiting for approvals/questions; red fast-pulse on errors; a celebratory flash on turn completion. Priority: error > attention > running.
-- **Focus glow**: the ring brightens while the composer is focused, easing back on blur.
-- **Soft glow**: an independent switch in the settings panel (off by default). The blurred layer and cut-out mask live on the parent `.rs-glow`, the band mask on the child `.rs-glow-band` — in the rendering pipeline filter runs before mask, so putting both on one layer would cut the blur back to a hard edge; the halo color follows all seven palettes and the session state colors, and stays static under `prefers-reduced-motion`.
-- **Accessibility**: honors `prefers-reduced-motion` (animations disabled, static ring and expressions kept); localized labels and aria attributes on all controls.
-- **Bilingual**: copy is served through the host locale registry and follows the host language.
-
-## 📦 Install
-
-Via the dsh CLI:
+Use Node.js `^22.19.0 || >=24.0.0` and pnpm. Install dependencies in a sibling checkout at `../deepseek-harness` first. The plugin’s [link-peers.mjs](scripts/link-peers.mjs) links the host packages from there.
 
 ```sh
-dsh plugin add @kenz1117/dsh-ui-rainbowspeak
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm bundle
 ```
 
-Or add it to your profile's `package.json`:
+Run `pnpm preview` to regenerate the expression gallery and interactive demo. Both `pnpm preview:settings` and `pnpm preview:glow` rebuild the plugin before generating their respective previews.
 
-```json
-{
-  "dependencies": {
-    "@kenz1117/dsh-ui-rainbowspeak": "*"
-  }
-}
-```
+To try the checkout, run `dsh plugin --profile web add .` from the plugin directory, replacing `web` with your development profile. When using a `link:` dependency, run `pnpm bundle` and restart DSH after making changes.
 
-For local development, point the dependency at a checkout:
+With Chrome installed, use `pnpm bench:anim` to measure rendering performance and `pnpm bench:pet-visual` to compare screenshots across the six pet states.
 
-```json
-{
-  "dependencies": {
-    "@kenz1117/dsh-ui-rainbowspeak": "link:/absolute/path/to/dsh-ui-rainbowspeak"
-  }
-}
-```
+[Character design](docs/character-design.md) · [Animation measurements](docs/animation-audit.md) · [Performance and visual checks](tools/anim-bench/README.md)
 
-Then run `pnpm install` in the profile directory and restart the host. With the `link:` form, running `pnpm bundle` in the plugin repo is enough — the host picks up changes on its next restart, no reinstall needed.
+</details>
 
-## ⚙️ How it works
-
-- The plugin mounts a single `<style data-plugin>` stylesheet on apply and removes it on dispose (effect lifecycle).
-- The `.rs-ring` mask keeps only the edges of the rotating `.rs-conic` gradient. Scaling it to the card’s aspect ratio spreads the colors across wide composers. A static `::before` outline appears until the layers mount.
-- The glow layer is a two-level structure: an outer `.rs-glow` (`blur` + cut-out mask that only lets pixels outside the card through) wrapping an inner `.rs-glow-band` (a static band hugging the card's inner edge, 2px wider than the thin line) — the blur pushes the band color past the card edge into soft light, the hard inner edge is covered by the thin line, and the halo is drawn in a single masked pass with zero steady-state repaints.
-- Preferences and session state project onto `<html>` `data-rainbow-*` attributes and inline CSS variables — every switch is immediate, no stylesheet rebuild.
-- The pet's **host half** provides a read-only `rainbowPet` service listening to `turn/start` / `turn/end`, projecting boundary metadata only; the **browser half** consumes it via `ctx.remote.$mount()`, validating every frame with the same Zod schema, checking sequence continuity, and backing off on gaps.
-- The pet itself is pure CSS geometry (no images, no canvas): mouths are `clip-path` polygons derived from reference-art scanlines; animation uses only `scale` / `translate` / `rotate` compositing-friendly properties — **zero repaints per frame**; state switches never trigger layout.
-- The artwork uses `corner-shape: round` to override the host’s global superellipse style. A radial gradient draws the white glow. Glasses scale with the pet via `cqw`, and gaze movement depends on body width and character.
-
-## 🛠 Development
-
-```sh
-pnpm install        # deps (peers linked via scripts/link-peers.mjs for monorepo checkouts)
-pnpm test           # vitest suite (node half, pref clamping, state projection, pet state machine, bundle smoke)
-pnpm typecheck      # tsc --noEmit
-pnpm bundle         # tsdown: lib/index.js + lib/remote.js + lib/typert.host.js (node half) + lib/client.js (browser IIFE)
-pnpm preview        # generates two previews: pet-states.html (5 characters × 6 states matrix)
-                    #                    pet-client-sim.html (host-condition sim: host rules + pointer gaze + 3 sizes)
-pnpm preview:settings # rebuilds the bundle and generates the live settings demo in preview/settings.html
-pnpm preview:glow   # rebuilds the bundle then regenerates glow.html (glow tuning bench: dark/light stages +
-                    #                    on/off × palette × state × width matrix; styles come from rainbowCss in lib/client.js)
-pnpm bench:anim     # animation bench: Paint / style recalc / layout metrics
-pnpm bench:pet-visual      # six-state visual regression (pixel-level)
-```
-
-The replica toolchain (`tools/anim-bench/`): `scan-faces-precise.mjs` pixel-precise reference measurement (connected components + scanlines), `scan-runs.mjs` targeted full-run color segments, `mouth-poly.mjs` scanlines → `clip-path` polygons, `compare-faces.mjs` reference-vs-impl-vs-diff triptychs, `measure-grid.mjs` gridded reading sheets, `measure-implementation.mjs` dual-caliber DOM re-measurement. Specs and findings live in [`docs/character-design.md`](docs/character-design.md).
-
-## 🤝 Compatibility
-
-- **Host**: dsh desktop/web hosts; tested against **0.2.x** (`engines.dsh >= 0.1.2-alpha.1` is the floor). Peer: `@deepseek-ai/cordis` (provided by the host runtime).
-- **Engine**: Chromium/Chrome **≥ 105** for the full experience (container-query units, `@property`-driven blinking). Older engines degrade gracefully: frame stroke falls back to a fixed 2.1px, blinking falls back to whole-eye squashing — expressions and palettes are unaffected.
-- **Pet remote**: needs Typert + client Remote runtime support; without them the plugin still loads and the pet degrades to client-session-only moods.
-- **Accessibility**: `prefers-reduced-motion` honored at all tiers.
-
-## 📄 License
-
-[MIT](https://github.com/kenz1117/dsh-ui-rainbowspeak) © 2026 KenZ (kenz1117)
+[MIT License](LICENSE) © 2026 KenZ (kenz1117)
